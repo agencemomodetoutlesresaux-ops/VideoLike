@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VideoLike — Partage tes vidéos</title>
+<style>
+:root{color-scheme:dark;--bg:#090b12;--panel:#121622;--muted:#9aa3b5;--accent:#8b5cf6;--line:#252b3a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f7fb;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#0b0e17ed;backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top{max-width:980px;margin:auto;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:23px;font-weight:850;letter-spacing:-1px}.brand span{color:#a78bfa}
+.tag{font-size:12px;color:var(--muted)}
+main{max-width:980px;margin:24px auto;padding:0 16px;display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px}
+h1{font-size:25px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 18px}
+.card,.side{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.video{width:100%;aspect-ratio:16/9;background:linear-gradient(135deg,#29204d,#101827 55%,#31204a);display:grid;place-items:center;position:relative}
+.video video{width:100%;height:100%;object-fit:contain;background:#050609}.placeholder{text-align:center;color:#d9d2ff;padding:20px}.placeholder strong{display:block;font-size:34px}
+.details{padding:14px 16px}.details h2{font-size:17px;margin:0 0 4px}.details p{color:var(--muted);margin:0 0 12px}
+.actions{display:flex;align-items:center;gap:10px}.like{border:1px solid #40304e;background:#21172c;color:#f2dfff;padding:9px 14px;border-radius:999px;font-weight:700;cursor:pointer}.like.liked{background:#512044;border-color:#a83d79;color:#fff}.count{color:var(--muted);font-size:13px}
+.side{padding:16px;height:max-content}.side h3{margin:0 0 8px}.side p{color:var(--muted);font-size:13px;margin:0 0 14px}
+label{display:block;font-size:13px;color:#cbd1df;margin:12px 0 5px}input,textarea{width:100%;background:#0b0e17;border:1px solid #30384a;border-radius:10px;padding:11px;color:white;font:inherit}textarea{min-height:70px;resize:vertical}
+.add{width:100%;margin-top:12px;border:0;border-radius:11px;padding:12px;background:var(--accent);color:white;font-weight:800;cursor:pointer}
+.note{font-size:12px;color:var(--muted);margin-top:12px}.empty{border:1px dashed #394156;border-radius:16px;padding:25px;text-align:center;color:var(--muted)}
+footer{text-align:center;color:#737d91;font-size:12px;padding:30px 12px}
+@media(max-width:760px){main{grid-template-columns:1fr;margin-top:18px}.side{order:-1}.top{padding:12px 16px}.tag{display:none}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand">Video<span>Like</span> ❤️</div><div class="tag">Regarde • Partage • Like</div></div></header>
+<main>
+<section>
+<h1>Découvre les vidéos</h1><p class="sub">Bienvenue sur VideoLike. Regarde les vidéos et donne ton like !</p>
+<div id="feed"></div>
+</section>
+<aside class="side">
+<h3>Ajouter une vidéo</h3>
+<p>Colle un lien direct vers une vidéo MP4 accessible en ligne. Cette version est une démonstration sur ton appareil.</p>
+<form id="addForm">
+<label for="title">Titre de la vidéo</label><input id="title" maxlength="70" required placeholder="Ex. Mon premier clip">
+<label for="url">Lien vidéo (MP4)</label><input id="url" type="url" required placeholder="https://exemple.com/video.mp4">
+<label for="desc">Description (facultatif)</label><textarea id="desc" maxlength="180" placeholder="Quelques mots sur la vidéo..."></textarea>
+<button class="add" type="submit">＋ Ajouter la vidéo</button>
+</form>
+<div class="note">Les vidéos et likes ajoutés ici sont enregistrés uniquement dans ce navigateur. Ils ne sont pas encore visibles par les autres utilisateurs.</div>
+</aside>
+</main>
+<footer>VideoLike — première maquette de démonstration</footer>
+<script>
+const starter = [
+ {id:"welcome",title:"Bienvenue sur VideoLike",description:"Voici l'espace où les vidéos seront partagées.",url:"",likes:0,liked:false}
+];
+let videos;
+try { videos=JSON.parse(localStorage.getItem("videolike-videos")) || starter; } catch(e) { videos=starter; }
+function save(){localStorage.setItem("videolike-videos",JSON.stringify(videos));}
+function render(){
+ const feed=document.getElementById("feed");feed.innerHTML="";
+ if(!videos.length){feed.innerHTML='<div class="empty">Aucune vidéo pour le moment. Ajoute la première !</div>';return;}
+ videos.forEach(v=>{
+  const card=document.createElement("article");card.className="card";
+  const frame=document.createElement("div");frame.className="video";
+  if(v.url){const vid=document.createElement("video");vid.src=v.url;vid.controls=true;vid.playsInline=true;vid.preload="metadata";frame.appendChild(vid);}
+  else {frame.innerHTML='<div class="placeholder"><strong>▶</strong>Ta communauté vidéo commence ici</div>';}
+  const details=document.createElement("div");details.className="details";
+  const h=document.createElement("h2");h.textContent=v.title;
+  const p=document.createElement("p");p.textContent=v.description||"";
+  const actions=document.createElement("div");actions.className="actions";
+  const btn=document.createElement("button");btn.className="like"+(v.liked?" liked":"");btn.textContent=v.liked?"♥ Aimé":"♡ J'aime";
+  btn.addEventListener("click",()=>{v.liked=!v.liked;v.likes=Math.max(0,v.likes+(v.liked?1:-1));save();render();});
+  const count=document.createElement("span");count.className="count";count.textContent=v.likes+" j'aime";
+  actions.append(btn,count);details.append(h,p,actions);card.append(frame,details);feed.append(card);
+ });
+}
+document.getElementById("addForm").addEventListener("submit",e=>{
+ e.preventDefault();const title=document.getElementById("title").value.trim(),url=document.getElementById("url").value.trim(),description=document.getElementById("desc").value.trim();
+ if(!title||!url)return;
+ videos.unshift({id:Date.now().toString(),title,url,description,likes:0,liked:false});save();render();e.target.reset();
+});
+render();
+</script>
+</body></html>
