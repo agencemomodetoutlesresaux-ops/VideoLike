@@ -13,7 +13,8 @@
       --border: #e5e7eb;
       --blue: #2563eb;
       --green: #16a34a;
-      --orange: #f59e0b;
+      --orange: #f97316;
+      --yellow: #f59e0b;
     }
     * { box-sizing: border-box; }
     body {
@@ -31,6 +32,7 @@
       padding: 28px 20px;
       box-shadow: 0 10px 30px rgba(0,0,0,.06);
     }
+    .hidden { display: none; }
     .hero { text-align: center; }
     .logo {
       width: 68px;
@@ -61,7 +63,8 @@
     .btn-blue { background: var(--blue); color: #fff; margin-bottom: 10px; }
     .btn-light { background: #f3f4f6; color: var(--text); }
     .btn-green { background: var(--green); color: #fff; }
-    .btn-orange { background: var(--orange); color: #fff; }
+    .btn-orange { background: var(--yellow); color: #fff; }
+    .btn-submit { background: #ff7a00; color: #fff; margin-top: 8px; font-size: 16px; }
     h2 { font-size: 18px; margin: 26px 0 14px; }
     .plan {
       border: 1px solid var(--border);
@@ -70,10 +73,10 @@
       margin-bottom: 14px;
       background: #fff;
     }
-    .plan.vip { border-color: var(--orange); }
+    .plan.vip { border-color: var(--yellow); }
     .badge {
       display: inline-block;
-      background: var(--orange);
+      background: var(--yellow);
       color: #fff;
       font-size: 11px;
       font-weight: 800;
@@ -85,7 +88,7 @@
     .price { font-size: 28px; font-weight: 800; margin: 6px 0; }
     .price.blue { color: var(--blue); }
     .price.green { color: var(--green); }
-    .price.orange { color: var(--orange); }
+    .price.orange { color: var(--yellow); }
     .meta { color: var(--muted); font-size: 14px; margin: 0 0 14px; line-height: 1.4; }
     .login-box {
       border: 1px solid var(--border);
@@ -94,6 +97,67 @@
       text-align: center;
       margin-top: 16px;
     }
+
+    /* Style du formulaire Créer un compte */
+    .back-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 0;
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+    .form-title {
+      text-align: center;
+      font-size: 26px;
+      font-weight: 800;
+      margin: 0 0 6px;
+    }
+    .form-sub {
+      text-align: center;
+      color: var(--muted);
+      font-size: 15px;
+      margin: 0 0 22px;
+    }
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 13px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 15px;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+    }
+    .field select { background: #f3f4f6; }
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--orange);
+    }
+    .switch-link {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .switch-link a {
+      color: #4b5563;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    /* Bouton flottant vert avec badge 1 */
     .support {
       position: fixed;
       right: 18px;
@@ -101,7 +165,7 @@
       width: 58px;
       height: 58px;
       border-radius: 999px;
-      background: #22c55e;
+      background: #16a34a;
       color: #fff;
       display: grid;
       place-items: center;
@@ -109,57 +173,153 @@
       text-decoration: none;
       box-shadow: 0 8px 20px rgba(0,0,0,.18);
     }
+    .support-badge {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #dc2626;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+    }
   </style>
 </head>
 <body>
   <main class="wrap">
-    <section class="hero">
-      <div class="logo">TV</div>
-      <h1>Ombres de la Nuit</h1>
-      <p class="lead">Une expérience vidéo repensée pour transformer chaque session en un parcours interactif et captivant.</p>
-      <a class="btn btn-blue" href="#offres">Obtenir 3 mois offerts</a>
-      <a class="btn btn-light" href="#offres">Découvrir les Offres</a>
-    </section>
+    <!-- ÉCRAN 1 : OFFRES -->
+    <div id="view-offres">
+      <section class="hero">
+        <div class="logo">TV</div>
+        <h1>Ombres de la Nuit</h1>
+        <p class="lead">Une expérience vidéo repensée pour transformer chaque session en un parcours interactif et captivant.</p>
+        <a class="btn btn-blue" href="#offres">Obtenir 3 mois offerts</a>
+        <a class="btn btn-light" href="#offres">Découvrir les Offres</a>
+      </section>
 
-    <section id="offres">
-      <h2>Étape 1 : Choisissez votre formule</h2>
+      <section id="offres">
+        <h2>Étape 1 : Choisissez votre formule</h2>
 
-      <article class="plan">
-        <div class="plan-name">Standard</div>
-        <div class="price blue">6 300 FCFA</div>
-        <p class="meta">Bonus de 3% | Gains de 50.000 à 75.000 FCFA / jour.</p>
-        <button class="btn btn-blue" type="button" onclick="choisir('Standard')">Choisir la formule Standard</button>
-      </article>
+        <article class="plan">
+          <div class="plan-name">Standard</div>
+          <div class="price blue">6 300 FCFA</div>
+          <p class="meta">Bonus de 3% | Gains de 50.000 à 75.000 FCFA / jour.</p>
+          <button class="btn btn-blue" type="button" onclick="ouvrirInscription('Standard - 6 300 FCFA')">Choisir la formule Standard</button>
+        </article>
 
-      <article class="plan">
-        <div class="plan-name">Premium</div>
-        <div class="price green">8 300 FCFA</div>
-        <p class="meta">Bonus de 6% | Gains de 90.000 à 140.000 FCFA / jour.</p>
-        <button class="btn btn-green" type="button" onclick="choisir('Premium')">Choisir la formule Premium</button>
-      </article>
+        <article class="plan">
+          <div class="plan-name">Premium</div>
+          <div class="price green">8 300 FCFA</div>
+          <p class="meta">Bonus de 6% | Gains de 90.000 à 140.000 FCFA / jour.</p>
+          <button class="btn btn-green" type="button" onclick="ouvrirInscription('Premium - 8 300 FCFA')">Choisir la formule Premium</button>
+        </article>
 
-      <article class="plan vip">
-        <span class="badge">POPULAIRE</span>
-        <div class="plan-name">VIP</div>
-        <div class="price orange">15 000 FCFA</div>
-        <p class="meta">Bonus de 10% | Gains de 250.000 à 320.000 FCFA / jour.</p>
-        <button class="btn btn-orange" type="button" onclick="choisir('VIP')">Choisir la formule Populaire</button>
-      </article>
-    </section>
+        <article class="plan vip">
+          <span class="badge">POPULAIRE</span>
+          <div class="plan-name">VIP</div>
+          <div class="price orange">15 000 FCFA</div>
+          <p class="meta">Bonus de 10% | Gains de 250.000 à 320.000 FCFA / jour.</p>
+          <button class="btn btn-orange" type="button" onclick="ouvrirInscription('VIP - 15 000 FCFA')">Choisir la formule Populaire</button>
+        </article>
+      </section>
 
-    <section class="login-box">
-      <div class="plan-name">Déjà membre ? Connexion</div>
-      <p class="meta">Entrez vos identifiants pour accéder à votre espace.</p>
-      <button class="btn btn-light" type="button" onclick="alert('Espace membre à connecter.')">Se connecter</button>
-    </section>
+      <section class="login-box">
+        <div class="plan-name">Déjà membre ? Connexion</div>
+        <p class="meta">Entrez vos identifiants pour accéder à votre espace.</p>
+        <button class="btn btn-light" type="button" onclick="ouvrirInscription('Connexion')">Se connecter</button>
+      </section>
+    </div>
+
+    <!-- ÉCRAN 2 : FORMULAIRE CRÉER UN COMPTE -->
+    <div id="view-inscription" class="hidden">
+      <button class="back-btn" type="button" onclick="retourOffres()">← Retour aux offres</button>
+      <h1 class="form-title">Créer un compte</h1>
+      <p class="form-sub" id="formule-choisie">Rejoignez la plateforme</p>
+
+      <form onsubmit="validerCompte(event)">
+        <div class="field">
+          <label for="nom">Nom</label>
+          <input id="nom" type="text" placeholder="Dupont" required />
+        </div>
+
+        <div class="field">
+          <label for="prenom">Prénom</label>
+          <input id="prenom" type="text" placeholder="Jean" required />
+        </div>
+
+        <div class="field">
+          <label for="dob">Date de naissance</label>
+          <input id="dob" type="date" required />
+        </div>
+
+        <div class="field">
+          <label for="email">E-mail</label>
+          <input id="email" type="email" placeholder="votre@email.com" required />
+        </div>
+
+        <div class="field">
+          <label for="password">Mot de passe</label>
+          <input id="password" type="password" placeholder="........" required />
+        </div>
+
+        <div class="field">
+          <label for="pays">Pays (Afrique)</label>
+          <select id="pays" required>
+            <option value="">Sélectionnez votre pays</option>
+            <option>Bénin</option>
+            <option>Burkina Faso</option>
+            <option>Cameroun</option>
+            <option>Congo-Brazzaville</option>
+            <option>Congo-Kinshasa (RDC)</option>
+            <option>Côte d'Ivoire</option>
+            <option>Gabon</option>
+            <option>Guinée</option>
+            <option>Mali</option>
+            <option>Niger</option>
+            <option>Sénégal</option>
+            <option>Togo</option>
+            <option>Autre pays</option>
+          </select>
+        </div>
+
+        <button class="btn btn-submit" type="submit">Créer mon compte</button>
+
+        <div class="switch-link">
+          <a href="#" onclick="event.preventDefault(); alert('Page de connexion à ajouter.');">Déjà un compte ? Connectez-vous</a>
+        </div>
+      </form>
+    </div>
   </main>
 
-  <a class="support" href="#offres" aria-label="Support">💬</a>
+  <a class="support" href="#offres" aria-label="Support">
+    💬
+    <span class="support-badge">1</span>
+  </a>
 
   <script>
-    function choisir(formule) {
-      alert('Formule sélectionnée : ' + formule);
+    function ouvrirInscription(formule) {
+      document.getElementById('view-offres').classList.add('hidden');
+      document.getElementById('view-inscription').classList.remove('hidden');
+      document.getElementById('formule-choisie').textContent = 'Formule choisie : ' + formule;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function retourOffres() {
+      document.getElementById('view-inscription').classList.add('hidden');
+      document.getElementById('view-offres').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function validerCompte(event) {
+      event.preventDefault();
+      var prenom = document.getElementById('prenom').value;
+      alert('Compte enregistré pour ' + prenom + ' !');
     }
   </script>
 </body>
 </html>
+
