@@ -15,10 +15,7 @@ const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const SITE_ORIGIN = process.env.SITE_ORIGIN || "https://videolike.onrender.com";
 
-if (!JWT_SECRET || !ADMIN_EMAIL || !ADMIN_PASSWORD) {
-  console.error("Missing required environment variables.");
-  process.exit(1);
-}
+
 
 const pool = new Pool({
   connectionString: DATABASE_URL,
