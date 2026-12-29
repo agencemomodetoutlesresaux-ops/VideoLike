@@ -144,7 +144,7 @@ function afficherEspaceMembre(user){
   const totals={STANDARD:75000,PREMIUM:200000,VIP:585000};
   const amountPerPhoto=Math.floor((totals[plan]||75000)/count);
   const selectedPosters=new Set();
-  const updateSelectedTotal=()=>{document.getElementById("selected-photo-amount").textContent=(selectedPosters.size*amountPerPhoto).toLocaleString("fr-FR")+" FCFA";};
+  const updateSelectedTotal=()=>{};
   updateSelectedTotal();
   document.getElementById("member-title").textContent="Formule "+plan;
   document.getElementById("member-name").textContent=(user.prenom||"")+" "+(user.nom||"");
