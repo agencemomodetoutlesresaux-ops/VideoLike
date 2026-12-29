@@ -16,6 +16,11 @@
       --orange: #f97316;
       --yellow: #f59e0b;
       --red: #dc2626;
+      --dark-bg: #0b0b0c;
+      --dark-card: #161618;
+      --dark-border: #27272a;
+      --dark-text: #f9fafb;
+      --dark-muted: #9ca3af;
     }
     * { box-sizing: border-box; }
     body {
@@ -24,6 +29,12 @@
       background: var(--bg);
       color: var(--text);
       padding: 18px 14px 96px;
+      transition: background 0.2s, color 0.2s;
+    }
+    body.dark-mode {
+      background: var(--dark-bg);
+      color: var(--dark-text);
+      padding: 0 0 96px;
     }
     .wrap {
       max-width: 440px;
@@ -33,7 +44,12 @@
       padding: 28px 20px;
       box-shadow: 0 10px 30px rgba(0,0,0,.06);
     }
-    .hidden { display: none; }
+    .dark-wrap {
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+    .hidden { display: none !important; }
     .hero { text-align: center; }
     .logo {
       width: 68px;
@@ -149,9 +165,7 @@
     }
     .field select { background: #f3f4f6; }
     .field input:focus,
-    .field select:focus {
-      border-color: var(--orange);
-    }
+    .field select:focus { border-color: var(--orange); }
     .switch-link {
       text-align: center;
       margin-top: 16px;
@@ -199,12 +213,246 @@
       font-size: 15px;
       line-height: 1.8;
     }
-    .info-card strong { color: #111827; }
     .formule-highlight {
       color: #d97706;
       font-weight: 800;
       text-transform: uppercase;
     }
+    .admin-link {
+      display: block;
+      margin: 16px auto 0;
+      background: none;
+      border: none;
+      color: #9ca3af;
+      font-size: 12px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* Tableau de bord sombre (style Google TV) */
+    .dash-header {
+      background: #1f2023;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--dark-border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: 0.4px;
+    }
+    .play-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #f97316, #f59e0b);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 14px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .icon-btn {
+      background: none;
+      border: 1px solid #3f3f46;
+      color: #e4e4e7;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .balance-card {
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      color: #111827;
+      border-radius: 20px;
+      padding: 22px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 10px 24px rgba(249,115,22,.28);
+    }
+    .balance-greet { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .balance-label { font-size: 14px; opacity: 0.85; margin-bottom: 14px; }
+    .balance-amount { font-size: 32px; font-weight: 900; letter-spacing: -0.5px; }
+    .wallet-box {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.22);
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--dark-card);
+      border: 1px solid var(--dark-border);
+      border-radius: 16px;
+      padding: 16px 10px;
+      text-align: center;
+    }
+    .stat-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      margin: 0 auto 10px;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+    }
+    .stat-icon.blue { background: rgba(59,130,246,.15); color: #38bdf8; }
+    .stat-icon.red { background: rgba(239,68,68,.15); color: #f87171; }
+    .stat-icon.gold { background: rgba(245,158,11,.15); color: #fbbf24; }
+    .stat-num { font-size: 24px; font-weight: 800; margin-bottom: 2px; }
+    .stat-lbl { font-size: 12px; color: var(--dark-muted); }
+
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .action-tile {
+      border-radius: 18px;
+      padding: 20px 14px;
+      text-align: center;
+      border: 1px solid var(--dark-border);
+      cursor: pointer;
+      color: #fff;
+    }
+    .action-tile.red {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      border: none;
+    }
+    .action-tile.dark { background: var(--dark-card); }
+    .tile-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      margin: 0 auto 12px;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      background: rgba(255,255,255,.15);
+    }
+    .action-tile.dark .tile-icon {
+      background: rgba(245,158,11,.12);
+      color: #f59e0b;
+    }
+    .tile-title { font-weight: 800; font-size: 16px; margin-bottom: 4px; }
+    .tile-sub { font-size: 12px; opacity: 0.85; }
+
+    .legend-card {
+      background: var(--dark-card);
+      border: 1px solid var(--dark-border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .legend-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: var(--dark-muted);
+      margin: 0 0 12px;
+      text-transform: uppercase;
+    }
+    .legend-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 12px;
+      font-size: 12px;
+      color: #e4e4e7;
+    }
+    .legend-item { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 10px; height: 10px; border-radius: 999px; flex-shrink: 0; }
+
+    /* Liste des tâches (3 photos + 5 vidéos = 75 000 FCFA) */
+    .tasks-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .task-card {
+      background: var(--dark-card);
+      border: 1px solid var(--dark-border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .task-media {
+      height: 120px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #27272a, #18181b);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      color: #e4e4e7;
+      font-size: 14px;
+      font-weight: 600;
+      position: relative;
+    }
+    .task-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(0,0,0,.65);
+      color: #fbbf24;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .task-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .task-title { font-weight: 700; font-size: 15px; }
+    .task-reward {
+      color: #22c55e;
+      font-weight: 800;
+      font-size: 15px;
+    }
+    .task-btns {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .t-btn {
+      border: 1px solid #3f3f46;
+      background: #202024;
+      color: #f4f4f5;
+      border-radius: 10px;
+      padding: 10px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .t-btn.done-like { background: rgba(239,68,68,.2); border-color: #ef4444; color: #f87171; }
+    .t-btn.done-fav { background: rgba(245,158,11,.2); border-color: #f59e0b; color: #fbbf24; }
+    .t-btn.done-share { background: rgba(34,197,94,.2); border-color: #22c55e; color: #4ade80; }
 
     /* Bouton flottant vert avec badge 1 */
     .support {
@@ -221,6 +469,7 @@
       font-size: 24px;
       text-decoration: none;
       box-shadow: 0 8px 20px rgba(0,0,0,.18);
+      z-index: 30;
     }
     .support-badge {
       position: absolute;
@@ -239,7 +488,8 @@
   </style>
 </head>
 <body>
-  <main class="wrap">
+  <!-- PARTIE CLAIRE : OFFRES / INSCRIPTION / CONNEXION / ATTENTE -->
+  <main class="wrap" id="light-container">
     <!-- ÉCRAN 1 : OFFRES -->
     <div id="view-offres">
       <section class="hero">
@@ -388,125 +638,34 @@
 
       <button class="btn btn-light" type="button" onclick="alert('L\'assistance vous contactera très bientôt.')">Contacter l'assistance</button>
       <button class="btn btn-logout" type="button" onclick="seDeconnecter()">Se déconnecter</button>
+      <button class="admin-link" type="button" onclick="activerParAdmin()">Activer (Admin)</button>
     </div>
   </main>
 
-  <a class="support" href="#offres" aria-label="Support">
-    💬
-    <span class="support-badge">1</span>
-  </a>
+  <!-- PARTIE SOMBRE : TABLEAU DE BORD & TÂCHES (COMPTE ACTIF) -->
+  <div id="dark-container" class="hidden">
+    <header class="dash-header">
+      <div class="brand-row">
+        <div class="play-badge">▶</div>
+        <span>GOOGLE TV</span>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" type="button" onclick="ouvrirTaches()">Vidéos</button>
+        <button class="icon-btn" type="button" onclick="seDeconnecter()">Déconnexion</button>
+      </div>
+    </header>
 
-  <script>
-    var formuleSelectionnee = 'STANDARD';
+    <div class="dark-wrap">
+      <!-- SOUS-VUE A : TABLEAU DE BORD -->
+      <section id="view-dashboard">
+        <div class="balance-card">
+          <div>
+            <div class="balance-greet">Bonjour, <span id="dash-prenom">Membre</span> 👋</div>
+            <div class="balance-label">Votre solde actuel</div>
+            <div class="balance-amount"><span id="dash-solde">0</span> FCFA</div>
+          </div>
+          <div class="wallet-box">💼</div>
+        </div>
 
-    function afficherVue(id) {
-      ['view-offres', 'view-inscription', 'view-connexion', 'view-attente'].forEach(function (v) {
-        document.getElementById(v).classList.add('hidden');
-      });
-      document.getElementById(id).classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function ouvrirInscription(formule) {
-      formuleSelectionnee = formule;
-      document.getElementById('formule-choisie').textContent = 'Formule choisie : ' + formule;
-      document.getElementById('signup-error').classList.add('hidden');
-      afficherVue('view-inscription');
-    }
-
-    function ouvrirConnexion() {
-      document.getElementById('login-error').classList.add('hidden');
-      afficherVue('view-connexion');
-    }
-
-    function getUsers() {
-      try {
-        return JSON.parse(localStorage.getItem('vl_users') || '[]');
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function saveUsers(users) {
-      localStorage.setItem('vl_users', JSON.stringify(users));
-    }
-
-    function afficherCompteEnAttente(user) {
-      document.getElementById('info-email').textContent = user.email;
-      document.getElementById('info-pays').textContent = user.pays;
-      document.getElementById('info-formule').textContent = user.formule;
-      afficherVue('view-attente');
-    }
-
-    function validerCompte(event) {
-      event.preventDefault();
-      var nom = document.getElementById('nom').value.trim();
-      var prenom = document.getElementById('prenom').value.trim();
-      var dob = document.getElementById('dob').value;
-      var email = document.getElementById('email').value.trim().toLowerCase();
-      var password = document.getElementById('password').value;
-      var pays = document.getElementById('pays').value;
-      var err = document.getElementById('signup-error');
-
-      var users = getUsers();
-      var existe = users.some(function (u) { return u.email === email; });
-      if (existe) {
-        err.textContent = 'Un compte existe déjà avec cet e-mail. Connectez-vous.';
-        err.classList.remove('hidden');
-        return;
-      }
-
-      var newUser = {
-        nom: nom,
-        prenom: prenom,
-        dob: dob,
-        email: email,
-        password: password,
-        pays: pays,
-        formule: formuleSelectionnee
-      };
-
-      users.push(newUser);
-      saveUsers(users);
-      localStorage.setItem('vl_current_user', JSON.stringify(newUser));
-      afficherCompteEnAttente(newUser);
-    }
-
-    function connecterCompte(event) {
-      event.preventDefault();
-      var email = document.getElementById('login-email').value.trim().toLowerCase();
-      var password = document.getElementById('login-password').value;
-      var err = document.getElementById('login-error');
-
-      var users = getUsers();
-      var found = users.find(function (u) {
-        return u.email === email && u.password === password;
-      });
-
-      if (!found) {
-        err.textContent = 'E-mail ou mot de passe incorrect.';
-        err.classList.remove('hidden');
-        return;
-      }
-
-      localStorage.setItem('vl_current_user', JSON.stringify(found));
-      afficherCompteEnAttente(found);
-    }
-
-    function seDeconnecter() {
-      localStorage.removeItem('vl_current_user');
-      afficherVue('view-offres');
-    }
-
-    // Au chargement : si déjà connecté, afficher directement "Compte en attente"
-    (function init() {
-      try {
-        var saved = localStorage.getItem('vl_current_user');
-        if (saved) {
-          afficherCompteEnAttente(JSON.parse(saved));
-        }
-      } catch (e) {}
-    })();
-  </script>
-</body>
-</html>
+        <div class="stats-grid">
+        
