@@ -148,7 +148,7 @@ function afficherEspaceMembre(user){
   updateSelectedTotal();
   document.getElementById("member-title").textContent="Formule "+plan;
   document.getElementById("member-name").textContent=(user.prenom||"")+" "+(user.nom||"");
-  document.getElementById("member-description").textContent="Votre formule comprend "+count+" affiches fictives. Les boutons permettent d'interagir et de partager les visuels ; ils ne créditent pas d'argent.";
+  document.getElementById("member-description").textContent="";
   const grid=document.getElementById("catalogue");grid.innerHTML="";
   const sectionNames=["Pour vous","Films populaires","À découvrir"];
   const sections=sectionNames.map(name=>{const section=document.createElement("section");section.className="catalogue-section";const heading=document.createElement("h2");heading.className="catalogue-title";heading.textContent=name;const row=document.createElement("div");row.className="catalogue-row";section.append(heading,row);grid.append(section);return row;});
