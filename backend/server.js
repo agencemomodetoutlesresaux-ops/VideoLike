@@ -70,6 +70,30 @@ if (DATABASE_URL) await pool.query(`
       UNIQUE(user_id, poster_id)
     )
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS poster_reactions (
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      poster_id INTEGER NOT NULL CHECK (poster_id BETWEEN 1 AND 30),
+      liked BOOLEAN NOT NULL DEFAULT FALSE,
+      thumbed BOOLEAN NOT NULL DEFAULT FALSE,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (user_id, poster_id)
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS withdrawal_requests (
+      id BIGSERIAL PRIMARY KEY,
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      network TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      amount_fcfa INTEGER NOT NULL CHECK (amount_fcfa >= 0),
+      status TEXT NOT NULL DEFAULT 'leader_review'
+        CHECK (status IN ('leader_review','in_progress','admin_review','approved','rejected')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+
 
 function issueCookie(res, payload) {
   const token = jwt.sign(payload, JWT_SECRET, { expiresIn: "30d" });
@@ -176,6 +200,78 @@ app.post("/api/rewards/poster", requireAuth, async (req, res) => {
     [req.auth.sub]
   );
   res.json({ balance: result.rows[0].total, photos: result.rows[0].photos, amount, status: "pending" });
+});
+
+app.get("/api/reactions", requireAuth, async (req, res) => {
+  if (req.auth.role !== "member") return res.status(403).json({ error: "Espace membre uniquement." });
+  const result = await pool.query("SELECT poster_id, liked, thumbed FROM poster_reactions WHERE user_id=$1", [req.auth.sub]);
+  res.json({ reactions: result.rows });
+});
+app.put("/api/reactions/:posterId", requireAuth, async (req, res) => {
+  if (req.auth.role !== "member") return res.status(403).json({ error: "Espace membre uniquement." });
+  const posterId = Number(req.params.posterId);
+  const liked = req.body?.liked === true;
+  const thumbed = req.body?.thumbed === true;
+  if (!Number.isInteger(posterId) || posterId < 1 || posterId > 30) return res.status(400).json({ error: "Affiche invalide." });
+  await pool.query(`
+    INSERT INTO poster_reactions (user_id, poster_id, liked, thumbed)
+    VALUES ($1,$2,$3,$4)
+    ON CONFLICT (user_id, poster_id) DO UPDATE
+    SET liked=EXCLUDED.liked, thumbed=EXCLUDED.thumbed, updated_at=NOW()
+  `, [req.auth.sub, posterId, liked, thumbed]);
+  res.json({ ok: true, posterId, liked, thumbed });
+});
+app.post("/api/withdrawals", requireAuth, async (req, res) => {
+  if (req.auth.role !== "member") return res.status(403).json({ error: "Espace membre uniquement." });
+  const network = String(req.body?.network || "").trim();
+  const phone = String(req.body?.phone || "").trim();
+  if (!network || phone.length < 6 || phone.length > 30) return res.status(400).json({ error: "Choisissez un réseau et indiquez un numéro valide." });
+  const user = await pool.query("SELECT status FROM users WHERE id=$1", [req.auth.sub]);
+  if (!user.rowCount || user.rows[0].status !== "active") return res.status(403).json({ error: "Compte membre non activé." });
+  const existing = await pool.query("SELECT id FROM withdrawal_requests WHERE user_id=$1 AND status IN ('leader_review','in_progress','admin_review') LIMIT 1", [req.auth.sub]);
+  if (existing.rowCount) return res.status(409).json({ error: "Une demande de retrait est déjà en cours." });
+  const total = await pool.query("SELECT COALESCE(SUM(amount_fcfa),0)::int AS total FROM reward_events WHERE user_id=$1 AND status='pending'", [req.auth.sub]);
+  const result = await pool.query(
+    "INSERT INTO withdrawal_requests (user_id, network, phone, amount_fcfa) VALUES ($1,$2,$3,$4) RETURNING id, network, phone, amount_fcfa, status, created_at",
+    [req.auth.sub, network, phone, total.rows[0].total]
+  );
+  res.status(201).json({ request: result.rows[0] });
+});
+app.get("/api/withdrawals/me", requireAuth, async (req, res) => {
+  if (req.auth.role !== "member") return res.status(403).json({ error: "Espace membre uniquement." });
+  const result = await pool.query("SELECT id, network, phone, amount_fcfa, status, created_at, updated_at FROM withdrawal_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [req.auth.sub]);
+  res.json({ request: result.rows[0] || null });
+});
+app.post("/api/withdrawals/:id/submit", requireAuth, async (req, res) => {
+  if (req.auth.role !== "member") return res.status(403).json({ error: "Espace membre uniquement." });
+  const result = await pool.query(
+    "UPDATE withdrawal_requests SET status='admin_review', updated_at=NOW() WHERE id=$1 AND user_id=$2 AND status='in_progress' RETURNING id, status",
+    [req.params.id, req.auth.sub]
+  );
+  if (!result.rowCount) return res.status(409).json({ error: "Le Leader doit d'abord lancer votre retrait." });
+  res.json({ request: result.rows[0] });
+});
+app.get("/api/admin/withdrawals", requireAuth, requireAdmin, async (_req, res) => {
+  const result = await pool.query(`
+    SELECT w.id, w.network, w.phone, w.amount_fcfa, w.status, w.created_at,
+           u.nom, u.prenom, u.email, u.formule
+    FROM withdrawal_requests w JOIN users u ON u.id=w.user_id
+    ORDER BY w.created_at DESC
+  `);
+  res.json({ withdrawals: result.rows });
+});
+app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async (req, res) => {
+  const status = req.body?.status;
+  if (!["in_progress","approved","rejected"].includes(status)) return res.status(400).json({ error: "Statut invalide." });
+  const result = await pool.query(
+    "UPDATE withdrawal_requests SET status=$1, updated_at=NOW() WHERE id=$2 AND status IN ('leader_review','in_progress','admin_review') RETURNING id, status",
+    [status, req.params.id]
+  );
+  if (!result.rowCount) return res.status(404).json({ error: "Demande introuvable ou déjà traitée." });
+  if (status === "approved") {
+    await pool.query("DELETE FROM poster_reactions WHERE user_id=(SELECT user_id FROM withdrawal_requests WHERE id=$1)", [req.params.id]);
+  }
+  res.json({ request: result.rows[0] });
 });
 app.get("/api/admin/users", requireAuth, requireAdmin, async (_req, res) => {
   const result = await pool.query("SELECT id, nom, prenom, email, pays, formule, status, created_at FROM users ORDER BY created_at DESC");
