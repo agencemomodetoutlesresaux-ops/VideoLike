@@ -209,11 +209,10 @@ function afficherEspaceMembre(user){
     const caption=document.createElement("div");caption.className="photo-caption";caption.textContent=movie.title;
     const actions=document.createElement("div");actions.className="photo-actions";
     const countPosterOnce=async()=>{if(selectedPosters.has(i))return;selectedPosters.add(i);try{const data=await api("/api/rewards/poster",{method:"POST",body:JSON.stringify({posterId:i})});showBalance(data.balance);}catch(e){selectedPosters.delete(i);alert(e.message);}};
-    const like=document.createElement("button");like.type="button";like.textContent="♡ J'aime";like.onclick=()=>{const active=like.textContent.startsWith("♡");like.textContent=active?"♥ Aimé":"♡ J'aime";if(active)countPosterOnce();};
-    const recommend=document.createElement("button");recommend.type="button";recommend.textContent="👍";
-    recommend.onclick=()=>{const active=recommend.textContent==="👍";recommend.textContent=active?"👍 OK":"👍";if(active)countPosterOnce();};
+    const like=document.createElement('button');like.type='button';bindReaction(i,'liked',like);
+    const recommend=document.createElement('button');recommend.type='button';bindReaction(i,'thumbed',recommend);
     window.posterRewardHandlers=window.posterRewardHandlers||{};
-    window.posterRewardHandlers[i]=(kind,button)=>{const active=button.dataset.active!=="1";button.dataset.active=active?"1":"0";button.textContent=kind==="like"?(active?"♥️ Aimé":"♥️ J’aime"):(active?"👍 OK":"👍");if(active)countPosterOnce();};
+    window.posterRewardHandlers[i]=(kind)=>{const target=kind==='like'?'liked':'thumbed';saveReaction(i,target,!((reactionsParAffiche[i]||{})[target]));};
     const share=document.createElement("button");share.type="button";share.textContent="Partager";
     share.onclick=async()=>{try{if(navigator.share)await navigator.share({title:heading.textContent,text:"Découvre cette affiche sur VideoLike"});else if(navigator.clipboard)await navigator.clipboard.writeText(heading.textContent+" — VideoLike");else alert("Partage non disponible sur cet appareil.");}catch{}};
     const details=document.createElement("button");details.type="button";details.textContent="Détails";details.onclick=()=>ouvrirDetails(movie,i);
