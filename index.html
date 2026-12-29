@@ -56,7 +56,8 @@
         <h1 id="member-title" style="margin:6px 0">Ma formule</h1>
         <div id="member-name"></div>
         <div style="margin-top:16px;font-size:13px;opacity:.8">SOLDE</div>
-        <div class="member-balance">0 FCFA</div>
+        <div class="member-balance" id="member-balance">0 FCFA</div>
+        <div style="font-size:11px;opacity:.78;margin-top:5px">Récompenses en attente de financement — non retirables pour le moment.</div>
       </div>
       <section class="tv-welcome">
         <div class="tv-kicker">VIDEOLIKE • CINÉMA</div>
@@ -143,8 +144,10 @@ function afficherEspaceMembre(user){
   const totals={STANDARD:75000,PREMIUM:200000,VIP:585000};
   const amountPerPhoto=Math.floor((totals[plan]||75000)/count);
   const selectedPosters=new Set();
-  const updateSelectedTotal=()=>{};
-  updateSelectedTotal();
+  const balanceElement=document.getElementById("member-balance");
+  const showBalance=amount=>{balanceElement.textContent=Number(amount||0).toLocaleString("fr-FR")+" FCFA";};
+  const loadRewardBalance=async()=>{try{const data=await api("/api/rewards/balance");showBalance(data.balance);}catch(e){showBalance(0);}};
+  loadRewardBalance();
   document.getElementById("member-title").textContent="Formule "+plan;
   document.getElementById("member-name").textContent=(user.prenom||"")+" "+(user.nom||"");
   document.getElementById("member-description").textContent="";
@@ -176,7 +179,7 @@ function afficherEspaceMembre(user){
     visual.onclick=()=>ouvrirDetails(movie);
     const caption=document.createElement("div");caption.className="photo-caption";caption.textContent=movie.title;
     const actions=document.createElement("div");actions.className="photo-actions";
-    const countPosterOnce=()=>{if(!selectedPosters.has(i)){selectedPosters.add(i);updateSelectedTotal();}};
+    const countPosterOnce=async()=>{if(selectedPosters.has(i))return;selectedPosters.add(i);try{const data=await api("/api/rewards/poster",{method:"POST",body:JSON.stringify({posterId:i})});showBalance(data.balance);}catch(e){selectedPosters.delete(i);alert(e.message);}};
     const like=document.createElement("button");like.type="button";like.textContent="♡ J'aime";like.onclick=()=>{const active=like.textContent.startsWith("♡");like.textContent=active?"♥ Aimé":"♡ J'aime";if(active)countPosterOnce();};
     const recommend=document.createElement("button");recommend.type="button";recommend.textContent="👍";
     recommend.onclick=()=>{const active=recommend.textContent==="👍";recommend.textContent=active?"👍 OK":"👍";if(active)countPosterOnce();};
