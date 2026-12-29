@@ -1,10 +1,234 @@
-var TASKS = [
-  { id: 1, kind: 'image', label: 'Photo 1', gain: 7500, src: 'photo1.jpg' },
-  { id: 2, kind: 'image', label: 'Photo 2', gain: 7500, src: 'photo2.jpg' },
-  { id: 3, kind: 'image', label: 'Photo 3', gain: 7500, src: 'photo3.jpg' },
-  { id: 4, kind: 'video', label: 'Vidéo 1', gain: 10500, src: 'video1.mp4' },
-  { id: 5, kind: 'video', label: 'Vidéo 2', gain: 10500, src: 'video2.mp4' },
-  { id: 6, kind: 'video', label: 'Vidéo 3', gain: 10500, src: 'video3.mp4' },
-  { id: 7, kind: 'video', label: 'Vidéo 4', gain: 10500, src: 'video4.mp4' },
-  { id: 8, kind: 'video', label: 'Vidéo 5', gain: 10500, src: 'video5.mp4' }
-];
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ombres de la Nuit</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f3f4f6; margin: 0; padding: 18px; }
+    body.dark { background: #0b0b0c; color: #f9fafb; }
+    .box { max-width: 420px; margin: 0 auto; background: #fff; color: #111827; padding: 22px; border-radius: 16px; }
+    body.dark .box { background: #161618; color: #f9fafb; border: 1px solid #27272a; }
+    .hidden { display: none; }
+    button { width: 100%; padding: 12px; border: 0; border-radius: 10px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+    .primary { background: #2563eb; color: #fff; }
+    .orange { background: #f97316; color: #fff; }
+    .light { background: #e5e7eb; color: #111827; }
+    .danger { background: #dc2626; color: #fff; }
+    .green { background: #16a34a; color: #fff; }
+    input, select { width: 100%; padding: 11px; margin: 6px 0 12px; border: 1px solid #d1d5db; border-radius: 10px; box-sizing: border-box; }
+    .wait-box { background: #fffbeb; border: 1px solid #fde68a; color: #111827; padding: 14px; border-radius: 12px; line-height: 1.7; }
+    .solde { background: linear-gradient(135deg, #f59e0b, #f97316); color: #111827; padding: 18px; border-radius: 14px; margin-bottom: 14px; font-weight: 800; }
+    .task { border: 1px solid #27272a; border-radius: 14px; padding: 12px; margin-bottom: 12px; background: #111114; }
+    .task-media { width: 100%; height: 175px; object-fit: cover; border-radius: 10px; background: #000; display: block; margin-bottom: 10px; }
+    .task-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .task-actions button { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <!-- 1. ACCUEIL -->
+  <div class="box" id="view-home">
+    <h2>Ombres de la Nuit</h2>
+    <button class="orange" type="button" onclick="openSignup('STANDARD')">Standard — 6 300 FCFA</button>
+    <button class="primary" type="button" onclick="openLogin()">Se connecter</button>
+  </div>
+
+  <!-- 2. INSCRIPTION -->
+  <div class="box hidden" id="view-signup">
+    <h2>Créer un compte</h2>
+    <input id="s-email" type="email" placeholder="votre@email.com" required />
+    <input id="s-pass" type="password" placeholder="Mot de passe" required />
+    <select id="s-pays">
+      <option>Bénin</option>
+      <option>Côte d'Ivoire</option>
+      <option>Sénégal</option>
+      <option>Togo</option>
+    </select>
+    <button class="orange" type="button" onclick="signup()">Valider l'inscription</button>
+    <button class="light" type="button" onclick="show('view-home')">Retour</button>
+  </div>
+
+  <!-- 3. CONNEXION -->
+  <div class="box hidden" id="view-login">
+    <h2>Connexion</h2>
+    <input id="l-email" type="email" placeholder="votre@email.com" required />
+    <input id="l-pass" type="password" placeholder="Mot de passe" required />
+    <button class="primary" type="button" onclick="login()">Se connecter</button>
+    <button class="light" type="button" onclick="show('view-home')">Retour</button>
+  </div>
+
+  <!-- 4. COMPTE EN ATTENTE -->
+  <div class="box hidden" id="view-wait">
+    <h2>⏳ Compte en attente</h2>
+    <div class="wait-box">
+      <div><strong>Email :</strong> <span id="w-email"></span></div>
+      <div><strong>Pays :</strong> <span id="w-pays"></span></div>
+      <div><strong>Formule :</strong> <span id="w-formule"></span></div>
+    </div>
+    <button class="primary" type="button" onclick="activatePin()">Activer (PIN 1234)</button>
+    <button class="danger" type="button" onclick="logout()">Se déconnecter</button>
+  </div>
+
+  <!-- 5. TABLEAU DE BORD + 8 TÂCHES VISUELLES (75 000 FCFA) -->
+  <div class="box hidden" id="view-dash">
+    <div class="solde">
+      <div>Solde : <span id="d-solde">0</span> FCFA</div>
+      <div style="font-size:13px; margin-top:4px;">
+        Likes : <span id="d-likes">0</span> / 8 • Partages : <span id="d-shares">0</span>
+      </div>
+    </div>
+    <div id="tasks"></div>
+    <button class="danger" type="button" onclick="logout()">Se déconnecter</button>
+  </div>
+
+  <script>
+    var PIN = '1234';
+    var TASKS = [
+      { id: 1, kind: 'image', label: 'Photo 1', gain: 7500, src: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=70' },
+      { id: 2, kind: 'image', label: 'Photo 2', gain: 7500, src: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=800&q=70' },
+      { id: 3, kind: 'image', label: 'Photo 3', gain: 7500, src: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=800&q=70' },
+      { id: 4, kind: 'video', label: 'Vidéo 1', gain: 10500, src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4' },
+      { id: 5, kind: 'video', label: 'Vidéo 2', gain: 10500, src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4' },
+      { id: 6, kind: 'video', label: 'Vidéo 3', gain: 10500, src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4' },
+      { id: 7, kind: 'video', label: 'Vidéo 4', gain: 10500, src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4' },
+      { id: 8, kind: 'video', label: 'Vidéo 5', gain: 10500, src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4' }
+    ];
+
+    function show(id) {
+      ['view-home', 'view-signup', 'view-login', 'view-wait', 'view-dash'].forEach(function (v) {
+        document.getElementById(v).classList.add('hidden');
+      });
+      document.getElementById(id).classList.remove('hidden');
+      document.body.classList.toggle('dark', id === 'view-dash');
+    }
+
+    function getUsers() { return JSON.parse(localStorage.getItem('vl_users') || '[]'); }
+    function setUsers(u) { localStorage.setItem('vl_users', JSON.stringify(u)); }
+    function current() { return JSON.parse(localStorage.getItem('vl_cur') || 'null'); }
+
+    function saveCurrent(u) {
+      localStorage.setItem('vl_cur', JSON.stringify(u));
+      var users = getUsers().map(function (x) { return x.email === u.email ? u : x; });
+      setUsers(users);
+    }
+
+    function openSignup(formule) { window._formule = formule; show('view-signup'); }
+    function openLogin() { show('view-login'); }
+
+    function signup() {
+      var email = document.getElementById('s-email').value.trim().toLowerCase();
+      var pass = document.getElementById('s-pass').value;
+      var pays = document.getElementById('s-pays').value;
+      if (!email || !pass) return alert('Remplissez e-mail et mot de passe.');
+
+      var users = getUsers();
+      var user = { email: email, pass: pass, pays: pays, formule: window._formule || 'STANDARD', active: false, solde: 0, likes: [], shares: [] };
+      users = users.filter(function (x) { return x.email !== email; }).concat([user]);
+      setUsers(users);
+      saveCurrent(user);
+      renderUser(user);
+    }
+
+    function login() {
+      var email = document.getElementById('l-email').value.trim().toLowerCase();
+      var pass = document.getElementById('l-pass').value;
+      var found = getUsers().find(function (x) { return x.email === email && x.pass === pass; });
+      if (!found) return alert('Identifiants invalides.');
+      saveCurrent(found);
+      renderUser(found);
+    }
+
+    function renderUser(u) {
+      if (u.active) {
+        renderDash(u);
+        show('view-dash');
+      } else {
+        document.getElementById('w-email').textContent = u.email;
+        document.getElementById('w-pays').textContent = u.pays;
+        document.getElementById('w-formule').textContent = u.formule;
+        show('view-wait');
+      }
+    }
+
+    function activatePin() {
+      var pin = prompt('Entrez le PIN admin :');
+      if (pin !== PIN) return alert('PIN incorrect.');
+      var u = current();
+      if (!u) return;
+      u.active = true;
+      saveCurrent(u);
+      renderUser(u);
+    }
+
+    function renderDash(u) {
+      var likes = u.likes || [];
+      var shares = u.shares || [];
+      document.getElementById('d-solde').textContent = (u.solde || 0).toLocaleString('fr-FR');
+      document.getElementById('d-likes').textContent = likes.length;
+      document.getElementById('d-shares').textContent = shares.length;
+
+      document.getElementById('tasks').innerHTML = TASKS.map(function (t) {
+        var liked = likes.indexOf(t.id) !== -1;
+        var shared = shares.indexOf(t.id) !== -1;
+        var mediaHtml = t.kind === 'video'
+          ? '<video class="task-media" src="' + t.src + '" controls playsinline preload="metadata"></video>'
+          : '<img class="task-media" src="' + t.src + '" alt="' + t.label + '" loading="lazy" />';
+
+        return (
+          '<div class="task">' +
+            mediaHtml +
+            '<div><strong>' + t.label + '</strong> (+' + t.gain.toLocaleString('fr-FR') + ' FCFA)</div>' +
+            '<div class="task-actions" style="margin-top:8px;">' +
+              '<button class="' + (liked ? 'light' : 'primary') + '" type="button" onclick="likeTask(' + t.id + ')">' +
+                (liked ? '❤️ Liké' : '♡ Liker') +
+              '</button>' +
+              '<button class="' + (shared ? 'green' : 'orange') + '" type="button" onclick="shareTask(' + t.id + ')">' +
+                (shared ? '✓ Partagé' : '↗ Partager') +
+              '</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function likeTask(id) {
+      var u = current();
+      var t = TASKS.find(function (x) { return x.id === id; });
+      if (!u || !t) return;
+      u.likes = u.likes || [];
+      if (u.likes.indexOf(id) === -1) {
+        u.likes.push(id);
+        u.solde = (u.solde || 0) + t.gain;
+        saveCurrent(u);
+      }
+      renderDash(u);
+    }
+
+    function shareTask(id) {
+      var u = current();
+      var t = TASKS.find(function (x) { return x.id === id; });
+      if (!u || !t) return;
+      u.shares = u.shares || [];
+      if (u.shares.indexOf(id) === -1) u.shares.push(id);
+      saveCurrent(u);
+      renderDash(u);
+      if (navigator.share) {
+        navigator.share({ title: t.label, url: location.href }).catch(function () {});
+      } else {
+        alert(t.label + ' partagée !');
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('vl_cur');
+      show('view-home');
+    }
+
+    (function init() {
+      var u = current();
+      if (u) renderUser(u);
+    })();
+  </script>
+</body>
+</html>
+
