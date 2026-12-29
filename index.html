@@ -141,6 +141,7 @@ function afficherCompteEnAttente(user){
   document.getElementById("withdraw-btn").classList.add("hidden");
   afficherVue("view-attente");
 }
+let catalogueFilms=[];
 function afficherEspaceMembre(user){
   const counts={STANDARD:20,PREMIUM:25,VIP:30};
   const plan=String(user.formule||"STANDARD").toUpperCase();
@@ -170,6 +171,7 @@ function afficherEspaceMembre(user){
     {title:"Oppenheimer",poster:"https://image.tmdb.org/t/p/w500/ptpr0kGAckfQkJeJIt8st5dglvd.jpg",backdrop:"https://image.tmdb.org/t/p/w1280/fm6KqXpk3M2HVveHwCrBSSBaO0V.jpg",year:"2023",genre:"Drame • Histoire"},
     {title:"Barbie",poster:"https://image.tmdb.org/t/p/w500/iuFNMS8U5cb6xfzi51Dbkovj7vM.jpg",backdrop:"https://image.tmdb.org/t/p/w1280/ctMserH8g2SeOAnCw5gFjdQF8mo.jpg",year:"2023",genre:"Comédie • Aventure"}
   ];
+  catalogueFilms=catalog;
   for(let i=1;i<=count;i++){
     const card=document.createElement("article");card.className="photo-card";
     const movie=catalog[(i-1)%catalog.length];
@@ -214,7 +216,7 @@ function ouvrirDetails(movie){
  [movie.poster,movie.backdrop].forEach((url,index)=>{const tile=document.createElement("div");tile.className="detail-gallery-tile";tile.style.backgroundImage="linear-gradient(0deg,rgba(0,0,0,.2),transparent),url('"+url+"')";tile.style.backgroundSize="cover";tile.style.backgroundPosition="center";tile.textContent=index===0?"Affiche":"Image du film";gallery.append(tile);});
  const relatedTitle=document.createElement("h3");relatedTitle.className="detail-subtitle";relatedTitle.textContent="À découvrir aussi";
  const related=document.createElement("div");related.className="detail-related";
- catalog.filter(x=>x.title!==movie.title).slice(0,8).forEach(item=>{const b=document.createElement("button");b.type="button";b.className="detail-related-poster";b.setAttribute("aria-label","Ouvrir "+item.title);const img=document.createElement("img");img.src=item.poster;img.alt="Affiche "+item.title;img.loading="lazy";const label=document.createElement("span");label.textContent=item.title;b.append(img,label);b.onclick=()=>ouvrirDetails(item);related.append(b);});
+ catalogueFilms.filter(x=>x.title!==movie.title).slice(0,8).forEach(item=>{const b=document.createElement("button");b.type="button";b.className="detail-related-poster";b.setAttribute("aria-label","Ouvrir "+item.title);const img=document.createElement("img");img.src=item.poster;img.alt="Affiche "+item.title;img.loading="lazy";const label=document.createElement("span");label.textContent=item.title;b.append(img,label);b.onclick=()=>ouvrirDetails(item);related.append(b);});
  extra.append(trailerTitle,trailer,galleryTitle,gallery,relatedTitle,related);
  modal.classList.remove("hidden");
 }
