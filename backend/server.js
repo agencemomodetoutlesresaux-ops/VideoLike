@@ -4,12 +4,13 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import pg from "pg";
 import rateLimit from "express-rate-limit";
+import { randomBytes } from "node:crypto";
 
 const app = express();
 const { Pool } = pg;
 const PORT = process.env.PORT || 10000;
 const DATABASE_URL = process.env.DATABASE_URL;
-const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_SECRET = process.env.JWT_SECRET || randomBytes(48).toString("hex");
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const SITE_ORIGIN = process.env.SITE_ORIGIN || "https://videolike.onrender.com";
@@ -126,7 +127,7 @@ app.post("/api/login", async (req, res) => {
 app.post("/api/admin/login", async (req, res) => {
   const email = String(req.body?.email || "").trim().toLowerCase();
   const password = String(req.body?.password || "");
-  if (email !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) {
+  if (!ADMIN_PASSWORD || !ADMIN_EMAIL || email !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) {
     return res.status(401).json({ error: "Identifiants administrateur incorrects." });
   }
   issueCookie(res, { sub: "admin", role: "admin" });
