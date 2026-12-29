@@ -11,10 +11,10 @@ const PORT = process.env.PORT || 10000;
 const DATABASE_URL = process.env.DATABASE_URL;
 const JWT_SECRET = process.env.JWT_SECRET;
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
-const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || "";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const SITE_ORIGIN = process.env.SITE_ORIGIN || "https://videolike.onrender.com";
 
-if (!DATABASE_URL || !JWT_SECRET || !ADMIN_EMAIL || !ADMIN_PASSWORD_HASH) {
+if (!JWT_SECRET || !ADMIN_EMAIL || !ADMIN_PASSWORD) {
   console.error("Missing required environment variables.");
   process.exit(1);
 }
@@ -39,7 +39,7 @@ app.use((req, res, next) => {
   next();
 });
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
-app.use("/api", limiter);
+app.use("/api", limiter);\napp.use("/api", (req, res, next) => {\n  if (!DATABASE_URL && !["/admin/login", "/logout"].includes(req.path)) return res.status(503).json({ error: "La base de données doit encore être reliée." });\n  next();\n});
 
 await pool.query(`
   CREATE TABLE IF NOT EXISTS users (
@@ -122,7 +122,7 @@ app.post("/api/login", async (req, res) => {
 app.post("/api/admin/login", async (req, res) => {
   const email = String(req.body?.email || "").trim().toLowerCase();
   const password = String(req.body?.password || "");
-  if (email !== ADMIN_EMAIL || !(await bcrypt.compare(password, ADMIN_PASSWORD_HASH))) {
+  if (email !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) {
     return res.status(401).json({ error: "Identifiants administrateur incorrects." });
   }
   issueCookie(res, { sub: "admin", role: "admin" });
