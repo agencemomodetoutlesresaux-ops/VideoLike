@@ -1,81 +1,165 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VideoLike — Partage tes vidéos</title>
-<style>
-:root{color-scheme:dark;--bg:#090b12;--panel:#121622;--muted:#9aa3b5;--accent:#8b5cf6;--line:#252b3a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f7fb;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
-header{position:sticky;top:0;z-index:5;background:#0b0e17ed;backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.top{max-width:980px;margin:auto;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand{font-size:23px;font-weight:850;letter-spacing:-1px}.brand span{color:#a78bfa}
-.tag{font-size:12px;color:var(--muted)}
-main{max-width:980px;margin:24px auto;padding:0 16px;display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px}
-h1{font-size:25px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 18px}
-.card,.side{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
-.video{width:100%;aspect-ratio:16/9;background:linear-gradient(135deg,#29204d,#101827 55%,#31204a);display:grid;place-items:center;position:relative}
-.video video{width:100%;height:100%;object-fit:contain;background:#050609}.placeholder{text-align:center;color:#d9d2ff;padding:20px}.placeholder strong{display:block;font-size:34px}
-.details{padding:14px 16px}.details h2{font-size:17px;margin:0 0 4px}.details p{color:var(--muted);margin:0 0 12px}
-.actions{display:flex;align-items:center;gap:10px}.like{border:1px solid #40304e;background:#21172c;color:#f2dfff;padding:9px 14px;border-radius:999px;font-weight:700;cursor:pointer}.like.liked{background:#512044;border-color:#a83d79;color:#fff}.count{color:var(--muted);font-size:13px}
-.side{padding:16px;height:max-content}.side h3{margin:0 0 8px}.side p{color:var(--muted);font-size:13px;margin:0 0 14px}
-label{display:block;font-size:13px;color:#cbd1df;margin:12px 0 5px}input,textarea{width:100%;background:#0b0e17;border:1px solid #30384a;border-radius:10px;padding:11px;color:white;font:inherit}textarea{min-height:70px;resize:vertical}
-.add{width:100%;margin-top:12px;border:0;border-radius:11px;padding:12px;background:var(--accent);color:white;font-weight:800;cursor:pointer}
-.note{font-size:12px;color:var(--muted);margin-top:12px}.empty{border:1px dashed #394156;border-radius:16px;padding:25px;text-align:center;color:var(--muted)}
-footer{text-align:center;color:#737d91;font-size:12px;padding:30px 12px}
-@media(max-width:760px){main{grid-template-columns:1fr;margin-top:18px}.side{order:-1}.top{padding:12px 16px}.tag{display:none}}
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ombres de la Nuit</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --blue: #2563eb;
+      --green: #16a34a;
+      --orange: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 18px 14px 96px;
+    }
+    .wrap {
+      max-width: 440px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 20px;
+      padding: 28px 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.06);
+    }
+    .hero { text-align: center; }
+    .logo {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 14px;
+      border-radius: 16px;
+      background: var(--blue);
+      color: #fff;
+      font-weight: 800;
+      font-size: 24px;
+      display: grid;
+      place-items: center;
+    }
+    h1 { margin: 0 0 8px; font-size: 26px; }
+    .lead { margin: 0 0 20px; color: var(--muted); line-height: 1.45; }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 0;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      text-decoration: none;
+      text-align: center;
+    }
+    .btn-blue { background: var(--blue); color: #fff; margin-bottom: 10px; }
+    .btn-light { background: #f3f4f6; color: var(--text); }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-orange { background: var(--orange); color: #fff; }
+    h2 { font-size: 18px; margin: 26px 0 14px; }
+    .plan {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+      background: #fff;
+    }
+    .plan.vip { border-color: var(--orange); }
+    .badge {
+      display: inline-block;
+      background: var(--orange);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+    .plan-name { font-weight: 700; font-size: 16px; }
+    .price { font-size: 28px; font-weight: 800; margin: 6px 0; }
+    .price.blue { color: var(--blue); }
+    .price.green { color: var(--green); }
+    .price.orange { color: var(--orange); }
+    .meta { color: var(--muted); font-size: 14px; margin: 0 0 14px; line-height: 1.4; }
+    .login-box {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+      margin-top: 16px;
+    }
+    .support {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      width: 58px;
+      height: 58px;
+      border-radius: 999px;
+      background: #22c55e;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      text-decoration: none;
+      box-shadow: 0 8px 20px rgba(0,0,0,.18);
+    }
+  </style>
 </head>
 <body>
-<header><div class="top"><div class="brand">Video<span>Like</span> ❤️</div><div class="tag">Regarde • Partage • Like</div></div></header>
-<main>
-<section>
-<h1>Découvre les vidéos</h1><p class="sub">Bienvenue sur VideoLike. Regarde les vidéos et donne ton like !</p>
-<div id="feed"></div>
-</section>
-<aside class="side">
-<h3>Ajouter une vidéo</h3>
-<p>Colle un lien direct vers une vidéo MP4 accessible en ligne. Cette version est une démonstration sur ton appareil.</p>
-<form id="addForm">
-<label for="title">Titre de la vidéo</label><input id="title" maxlength="70" required placeholder="Ex. Mon premier clip">
-<label for="url">Lien vidéo (MP4)</label><input id="url" type="url" required placeholder="https://exemple.com/video.mp4">
-<label for="desc">Description (facultatif)</label><textarea id="desc" maxlength="180" placeholder="Quelques mots sur la vidéo..."></textarea>
-<button class="add" type="submit">＋ Ajouter la vidéo</button>
-</form>
-<div class="note">Les vidéos et likes ajoutés ici sont enregistrés uniquement dans ce navigateur. Ils ne sont pas encore visibles par les autres utilisateurs.</div>
-</aside>
-</main>
-<footer>VideoLike — première maquette de démonstration</footer>
-<script>
-const starter = [
- {id:"welcome",title:"Bienvenue sur VideoLike",description:"Voici l'espace où les vidéos seront partagées.",url:"",likes:0,liked:false}
-];
-let videos;
-try { videos=JSON.parse(localStorage.getItem("videolike-videos")) || starter; } catch(e) { videos=starter; }
-function save(){localStorage.setItem("videolike-videos",JSON.stringify(videos));}
-function render(){
- const feed=document.getElementById("feed");feed.innerHTML="";
- if(!videos.length){feed.innerHTML='<div class="empty">Aucune vidéo pour le moment. Ajoute la première !</div>';return;}
- videos.forEach(v=>{
-  const card=document.createElement("article");card.className="card";
-  const frame=document.createElement("div");frame.className="video";
-  if(v.url){const vid=document.createElement("video");vid.src=v.url;vid.controls=true;vid.playsInline=true;vid.preload="metadata";frame.appendChild(vid);}
-  else {frame.innerHTML='<div class="placeholder"><strong>▶</strong>Ta communauté vidéo commence ici</div>';}
-  const details=document.createElement("div");details.className="details";
-  const h=document.createElement("h2");h.textContent=v.title;
-  const p=document.createElement("p");p.textContent=v.description||"";
-  const actions=document.createElement("div");actions.className="actions";
-  const btn=document.createElement("button");btn.className="like"+(v.liked?" liked":"");btn.textContent=v.liked?"♥ Aimé":"♡ J'aime";
-  btn.addEventListener("click",()=>{v.liked=!v.liked;v.likes=Math.max(0,v.likes+(v.liked?1:-1));save();render();});
-  const count=document.createElement("span");count.className="count";count.textContent=v.likes+" j'aime";
-  actions.append(btn,count);details.append(h,p,actions);card.append(frame,details);feed.append(card);
- });
-}
-document.getElementById("addForm").addEventListener("submit",e=>{
- e.preventDefault();const title=document.getElementById("title").value.trim(),url=document.getElementById("url").value.trim(),description=document.getElementById("desc").value.trim();
- if(!title||!url)return;
- videos.unshift({id:Date.now().toString(),title,url,description,likes:0,liked:false});save();render();e.target.reset();
-});
-render();
-</script>
-</body></html>
+  <main class="wrap">
+    <section class="hero">
+      <div class="logo">TV</div>
+      <h1>Ombres de la Nuit</h1>
+      <p class="lead">Une expérience vidéo repensée pour transformer chaque session en un parcours interactif et captivant.</p>
+      <a class="btn btn-blue" href="#offres">Obtenir 3 mois offerts</a>
+      <a class="btn btn-light" href="#offres">Découvrir les Offres</a>
+    </section>
+
+    <section id="offres">
+      <h2>Étape 1 : Choisissez votre formule</h2>
+
+      <article class="plan">
+        <div class="plan-name">Standard</div>
+        <div class="price blue">6 300 FCFA</div>
+        <p class="meta">Bonus de 3% | Gains de 50.000 à 75.000 FCFA / jour.</p>
+        <button class="btn btn-blue" type="button" onclick="choisir('Standard')">Choisir la formule Standard</button>
+      </article>
+
+      <article class="plan">
+        <div class="plan-name">Premium</div>
+        <div class="price green">8 300 FCFA</div>
+        <p class="meta">Bonus de 6% | Gains de 90.000 à 140.000 FCFA / jour.</p>
+        <button class="btn btn-green" type="button" onclick="choisir('Premium')">Choisir la formule Premium</button>
+      </article>
+
+      <article class="plan vip">
+        <span class="badge">POPULAIRE</span>
+        <div class="plan-name">VIP</div>
+        <div class="price orange">15 000 FCFA</div>
+        <p class="meta">Bonus de 10% | Gains de 250.000 à 320.000 FCFA / jour.</p>
+        <button class="btn btn-orange" type="button" onclick="choisir('VIP')">Choisir la formule Populaire</button>
+      </article>
+    </section>
+
+    <section class="login-box">
+      <div class="plan-name">Déjà membre ? Connexion</div>
+      <p class="meta">Entrez vos identifiants pour accéder à votre espace.</p>
+      <button class="btn btn-light" type="button" onclick="alert('Espace membre à connecter.')">Se connecter</button>
+    </section>
+  </main>
+
+  <a class="support" href="#offres" aria-label="Support">💬</a>
+
+  <script>
+    function choisir(formule) {
+      alert('Formule sélectionnée : ' + formule);
+    }
+  </script>
+</body>
+</html>
