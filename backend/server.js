@@ -32,7 +32,7 @@ app.use((req, res, next) => {
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Credentials", "true");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-    res.setHeader("Access-Control-Allow-Methods", "GET,POST,PATCH,OPTIONS");
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,OPTIONS");
   }
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
@@ -230,7 +230,7 @@ app.post("/api/withdrawals", requireAuth, async (req, res) => {
   if (!user.rowCount || user.rows[0].status !== "active") return res.status(403).json({ error: "Compte membre non activé." });
   const existing = await pool.query("SELECT id FROM withdrawal_requests WHERE user_id=$1 AND status IN ('leader_review','in_progress','admin_review') LIMIT 1", [req.auth.sub]);
   if (existing.rowCount) return res.status(409).json({ error: "Une demande de retrait est déjà en cours." });
-  const total = await pool.query("SELECT COALESCE(SUM(amount_fcfa),0)::int AS total FROM reward_events WHERE user_id=$1 AND status='pending'", [req.auth.sub]);
+  const total = await pool.query("SELECT COALESCE(SUM(amount_fcfa),0)::int AS total FROM reward_events WHERE user_id=$1 AND status='funded'", [req.auth.sub]);
   const result = await pool.query(
     "INSERT INTO withdrawal_requests (user_id, network, phone, amount_fcfa) VALUES ($1,$2,$3,$4) RETURNING id, network, phone, amount_fcfa, status, created_at",
     [req.auth.sub, network, phone, total.rows[0].total]
@@ -268,9 +268,6 @@ app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async 
     [status, req.params.id]
   );
   if (!result.rowCount) return res.status(404).json({ error: "Demande introuvable ou déjà traitée." });
-  if (status === "approved") {
-    await pool.query("DELETE FROM poster_reactions WHERE user_id=(SELECT user_id FROM withdrawal_requests WHERE id=$1)", [req.params.id]);
-  }
   res.json({ request: result.rows[0] });
 });
 app.get("/api/admin/users", requireAuth, requireAdmin, async (_req, res) => {
