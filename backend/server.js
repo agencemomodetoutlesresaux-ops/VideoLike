@@ -72,9 +72,9 @@ if (DATABASE_URL) await pool.query(`
   `);
 
 function issueCookie(res, payload) {
-  const token = jwt.sign(payload, JWT_SECRET, { expiresIn: "7d" });
+  const token = jwt.sign(payload, JWT_SECRET, { expiresIn: "30d" });
   res.cookie("vl_session", token, {
-    httpOnly: true, secure: true, sameSite: "lax", maxAge: 7 * 24 * 60 * 60 * 1000, path: "/"
+    httpOnly: true, secure: true, sameSite: "lax", maxAge: 30 * 24 * 60 * 60 * 1000, path: "/"
   });
   return token;
 }
