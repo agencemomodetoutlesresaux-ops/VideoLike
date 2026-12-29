@@ -65,6 +65,7 @@ function issueCookie(res, payload) {
   res.cookie("vl_session", token, {
     httpOnly: true, secure: true, sameSite: "lax", maxAge: 7 * 24 * 60 * 60 * 1000, path: "/"
   });
+  return token;
 }
 function requireAuth(req, res, next) {
   try {
@@ -103,8 +104,8 @@ app.post("/api/signup", async (req, res) => {
       "INSERT INTO users (nom, prenom, dob, email, password_hash, pays, formule) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id, nom, prenom, email, pays, formule, status",
       [nom.trim(), prenom.trim(), dob, normalizedEmail, hash, pays.trim(), formule]
     );
-    issueCookie(res, { sub: String(result.rows[0].id), role: "member" });
-    res.status(201).json({ user: result.rows[0] });
+    const token = issueCookie(res, { sub: String(result.rows[0].id), role: "member" });
+    res.status(201).json({ user: result.rows[0], token });
   } catch (e) {
     if (e.code === "23505") return res.status(409).json({ error: "Un compte existe déjà avec cet e-mail." });
     console.error(e); res.status(500).json({ error: "Erreur du serveur." });
@@ -118,8 +119,8 @@ app.post("/api/login", async (req, res) => {
     if (!result.rowCount || !(await bcrypt.compare(password, result.rows[0].password_hash))) {
       return res.status(401).json({ error: "E-mail ou mot de passe incorrect." });
     }
-    issueCookie(res, { sub: String(result.rows[0].id), role: "member" });
-    res.json({ ok: true });
+    const token = issueCookie(res, { sub: String(result.rows[0].id), role: "member" });
+    res.json({ ok: true, token });
   } catch (e) { console.error(e); res.status(500).json({ error: "Erreur du serveur." }); }
 });
 app.post("/api/admin/login", async (req, res) => {
@@ -128,8 +129,8 @@ app.post("/api/admin/login", async (req, res) => {
   if (!ADMIN_PASSWORD || !ADMIN_EMAIL || email !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) {
     return res.status(401).json({ error: "Identifiants administrateur incorrects." });
   }
-  issueCookie(res, { sub: "admin", role: "admin" });
-  res.json({ ok: true });
+  const token = issueCookie(res, { sub: "admin", role: "admin" });
+  res.json({ ok: true, token });
 });
 app.get("/api/me", requireAuth, async (req, res) => {
   if (req.auth.role === "admin") return res.json({ role: "admin" });
