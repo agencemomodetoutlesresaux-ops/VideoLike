@@ -7,6 +7,7 @@ import rateLimit from "express-rate-limit";
 import { randomBytes } from "node:crypto";
 
 const app = express();
+app.set("trust proxy", 1);
 const { Pool } = pg;
 const PORT = process.env.PORT || 10000;
 const DATABASE_URL = process.env.DATABASE_URL;
