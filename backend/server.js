@@ -44,7 +44,8 @@ app.use("/api", (req, res, next) => {
   next();
 });
 
-if (DATABASE_URL) await pool.query(`
+if (DATABASE_URL) {
+  await pool.query(`
   CREATE TABLE IF NOT EXISTS users (
     id BIGSERIAL PRIMARY KEY,
     nom TEXT NOT NULL,
@@ -93,7 +94,7 @@ if (DATABASE_URL) await pool.query(`
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
-
+}
 
 function issueCookie(res, payload) {
   const token = jwt.sign(payload, JWT_SECRET, { expiresIn: "30d" });
