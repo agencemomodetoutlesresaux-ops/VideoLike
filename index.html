@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -10,15 +11,19 @@
     .box { max-width: 420px; margin: 0 auto; background: #fff; color: #111827; padding: 22px; border-radius: 16px; }
     body.dark .box { background: #161618; color: #f9fafb; border: 1px solid #27272a; }
     .hidden { display: none; }
-    button { width: 100%; padding: 13px; border: 0; border-radius: 10px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+    button { width: 100%; padding: 12px; border: 0; border-radius: 10px; font-weight: 700; cursor: pointer; margin-top: 8px; }
     .primary { background: #2563eb; color: #fff; }
     .orange { background: #f97316; color: #fff; }
     .light { background: #e5e7eb; color: #111827; }
     .danger { background: #dc2626; color: #fff; }
+    .green { background: #16a34a; color: #fff; }
     input, select { width: 100%; padding: 11px; margin: 6px 0 12px; border: 1px solid #d1d5db; border-radius: 10px; box-sizing: border-box; }
     .wait-box { background: #fffbeb; border: 1px solid #fde68a; color: #111827; padding: 14px; border-radius: 12px; line-height: 1.7; }
     .solde { background: linear-gradient(135deg, #f59e0b, #f97316); color: #111827; padding: 18px; border-radius: 14px; margin-bottom: 14px; font-weight: 800; }
-    .task { border: 1px solid #27272a; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .task { border: 1px solid #27272a; border-radius: 14px; padding: 12px; margin-bottom: 12px; background: #111114; }
+    .task-media { width: 100%; height: 175px; object-fit: cover; border-radius: 10px; background: #000; display: block; margin-bottom: 10px; }
+    .task-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .task-actions button { margin-top: 0; }
   </style>
 </head>
 <body>
@@ -65,11 +70,13 @@
     <button class="danger" type="button" onclick="logout()">Se déconnecter</button>
   </div>
 
-  <!-- 5. TABLEAU DE BORD + 8 TÂCHES (75 000 FCFA) -->
+  <!-- 5. TABLEAU DE BORD + 8 TÂCHES VISUELLES (75 000 FCFA) -->
   <div class="box hidden" id="view-dash">
     <div class="solde">
       <div>Solde : <span id="d-solde">0</span> FCFA</div>
-      <div style="font-size:13px; margin-top:4px;">Likes : <span id="d-likes">0</span> / 8</div>
+      <div style="font-size:13px; margin-top:4px;">
+        Likes : <span id="d-likes">0</span> / 8 • Partages : <span id="d-shares">0</span>
+      </div>
     </div>
     <div id="tasks"></div>
     <button class="danger" type="button" onclick="logout()">Se déconnecter</button>
@@ -78,14 +85,14 @@
   <script>
     var PIN = '1234';
     var TASKS = [
-      { id: 1, label: 'Photo 1', gain: 7500 },
-      { id: 2, label: 'Photo 2', gain: 7500 },
-      { id: 3, label: 'Photo 3', gain: 7500 },
-      { id: 4, label: 'Vidéo 1', gain: 10500 },
-      { id: 5, label: 'Vidéo 2', gain: 10500 },
-      { id: 6, label: 'Vidéo 3', gain: 10500 },
-      { id: 7, label: 'Vidéo 4', gain: 10500 },
-      { id: 8, label: 'Vidéo 5', gain: 10500 }
+      { id: 1, kind: 'image', label: 'Photo 1', gain: 7500, src: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=70' },
+      { id: 2, kind: 'image', label: 'Photo 2', gain: 7500, src: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=800&q=70' },
+      { id: 3, kind: 'image', label: 'Photo 3', gain: 7500, src: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=800&q=70' },
+      { id: 4, kind: 'video', label: 'Vidéo 1', gain: 10500, src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4' },
+      { id: 5, kind: 'video', label: 'Vidéo 2', gain: 10500, src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4' },
+      { id: 6, kind: 'video', label: 'Vidéo 3', gain: 10500, src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4' },
+      { id: 7, kind: 'video', label: 'Vidéo 4', gain: 10500, src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4' },
+      { id: 8, kind: 'video', label: 'Vidéo 5', gain: 10500, src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4' }
     ];
 
     function show(id) {
@@ -116,7 +123,7 @@
       if (!email || !pass) return alert('Remplissez e-mail et mot de passe.');
 
       var users = getUsers();
-      var user = { email: email, pass: pass, pays: pays, formule: window._formule || 'STANDARD', active: false, solde: 0, likes: [] };
+      var user = { email: email, pass: pass, pays: pays, formule: window._formule || 'STANDARD', active: false, solde: 0, likes: [], shares: [] };
       users = users.filter(function (x) { return x.email !== email; }).concat([user]);
       setUsers(users);
       saveCurrent(user);
@@ -155,13 +162,33 @@
     }
 
     function renderDash(u) {
+      var likes = u.likes || [];
+      var shares = u.shares || [];
       document.getElementById('d-solde').textContent = (u.solde || 0).toLocaleString('fr-FR');
-      document.getElementById('d-likes').textContent = (u.likes || []).length;
+      document.getElementById('d-likes').textContent = likes.length;
+      document.getElementById('d-shares').textContent = shares.length;
+
       document.getElementById('tasks').innerHTML = TASKS.map(function (t) {
-        var done = (u.likes || []).indexOf(t.id) !== -1;
-        return '<div class="task"><strong>' + t.label + '</strong> (+' + t.gain.toLocaleString('fr-FR') + ' FCFA)' +
-          '<button class="' + (done ? 'light' : 'primary') + '" type="button" onclick="likeTask(' + t.id + ')">' +
-          (done ? '❤️ Liké' : '♡ Liker') + '</button></div>';
+        var liked = likes.indexOf(t.id) !== -1;
+        var shared = shares.indexOf(t.id) !== -1;
+        var mediaHtml = t.kind === 'video'
+          ? '<video class="task-media" src="' + t.src + '" controls playsinline preload="metadata"></video>'
+          : '<img class="task-media" src="' + t.src + '" alt="' + t.label + '" loading="lazy" />';
+
+        return (
+          '<div class="task">' +
+            mediaHtml +
+            '<div><strong>' + t.label + '</strong> (+' + t.gain.toLocaleString('fr-FR') + ' FCFA)</div>' +
+            '<div class="task-actions" style="margin-top:8px;">' +
+              '<button class="' + (liked ? 'light' : 'primary') + '" type="button" onclick="likeTask(' + t.id + ')">' +
+                (liked ? '❤️ Liké' : '♡ Liker') +
+              '</button>' +
+              '<button class="' + (shared ? 'green' : 'orange') + '" type="button" onclick="shareTask(' + t.id + ')">' +
+                (shared ? '✓ Partagé' : '↗ Partager') +
+              '</button>' +
+            '</div>' +
+          '</div>'
+        );
       }).join('');
     }
 
@@ -176,6 +203,21 @@
         saveCurrent(u);
       }
       renderDash(u);
+    }
+
+    function shareTask(id) {
+      var u = current();
+      var t = TASKS.find(function (x) { return x.id === id; });
+      if (!u || !t) return;
+      u.shares = u.shares || [];
+      if (u.shares.indexOf(id) === -1) u.shares.push(id);
+      saveCurrent(u);
+      renderDash(u);
+      if (navigator.share) {
+        navigator.share({ title: t.label, url: location.href }).catch(function () {});
+      } else {
+        alert(t.label + ' partagée !');
+      }
     }
 
     function logout() {
