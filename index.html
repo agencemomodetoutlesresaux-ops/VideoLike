@@ -90,7 +90,6 @@
 <div id="view-retrait" class="hidden">
       <button class="back-btn" type="button" onclick="retourMembre()">← Retour à mon espace</button>
       <h1 class="form-title">Demande de retrait</h1><p class="form-sub">Veuillez revoir votre assistant pour votre premier retrait.</p>
-      <div class="info-card">Les récompenses en attente de financement ne sont pas retirables. La demande sera examinée par le Leader puis par l’administrateur. L’acceptation ne confirme pas à elle seule un paiement.</div>
       <form id="withdraw-form" onsubmit="creerDemandeRetrait(event)">
         <div class="field"><label for="withdraw-network">Réseau de retrait</label><select id="withdraw-network" required><option value="">Choisissez votre réseau</option><option>MTN Mobile Money</option><option>Moov Money</option><option>Orange Money</option><option>Wave</option><option>Airtel Money</option><option>M-Pesa</option><option>Free Money</option><option>Mixx by Yas</option><option>Autre réseau</option></select></div>
         <div class="field"><label for="withdraw-phone">Numéro de retrait</label><input id="withdraw-phone" type="tel" inputmode="tel" placeholder="Entrez le numéro Mobile Money" required></div>
@@ -260,8 +259,8 @@ function afficherStatutRetrait(request){
   retraitActuel=request;
   const box=document.getElementById("withdraw-status"), submit=document.getElementById("withdraw-submit");
   if(!request){box.classList.add("hidden");submit.classList.add("hidden");return;}
-  const labels={leader_review:"Demande envoyée : contactez votre Leader pour qu’il lance le retrait.",in_progress:"Le Leader a lancé le retrait. Vous pouvez maintenant confirmer l’envoi.",admin_review:"Votre demande est en cours de vérification par l’administrateur.",approved:"Demande acceptée. Le paiement doit encore être effectué et confirmé séparément.",rejected:"Demande refusée. Contactez votre Leader pour plus d’informations."};
-  box.textContent=labels[request.status]||("Statut : "+request.status);box.classList.remove("hidden");
+  const labels={leader_review:"Demande envoyée : contactez votre Leader pour qu’il lance le retrait.",in_progress:"Le Leader a lancé le retrait. Vous pouvez maintenant confirmer l’envoi.",admin_review:"",approved:"Demande acceptée. Le paiement doit encore être effectué et confirmé séparément.",rejected:"Demande refusée. Contactez votre Leader pour plus d’informations."};
+  box.textContent=labels[request.status]||("Statut : "+request.status);box.classList.toggle("hidden",!labels[request.status] && request.status==="admin_review");
   submit.classList.toggle("hidden",request.status!=="in_progress");
   const form=document.getElementById("withdraw-form");if(form)form.classList.toggle("hidden",!["rejected"].includes(request.status));
 }
