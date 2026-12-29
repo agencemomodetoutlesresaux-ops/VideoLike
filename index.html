@@ -159,13 +159,19 @@ function afficherCompteEnAttente(user){
   afficherVue("view-attente");
 }
 let catalogueFilms=[];
+let reactionsParAffiche={}; let boutonsReaction={};
+function syncReaction(p){const st=reactionsParAffiche[p]||{liked:false,thumbed:false};(boutonsReaction[p]||[]).forEach(x=>{const on=!!st[x.kind];x.button.classList.toggle('selected',on);x.button.textContent=x.kind==='liked'?(on?'♥️ Aimé':'♡ J aime'):(on?'👍 Aimé':'👍');});}
+async function saveReaction(p,k,on){const st=reactionsParAffiche[p]||{liked:false,thumbed:false};st[k]=on;reactionsParAffiche[p]=st;syncReaction(p);try{await api('/api/reactions/'+p,{method:'PUT',body:JSON.stringify({liked:st.liked,thumbed:st.thumbed})});}catch(e){st[k]=!on;syncReaction(p);alert(e.message);}}
+function bindReaction(p,k,b){boutonsReaction[p]=boutonsReaction[p]||[];boutonsReaction[p].push({kind:k,button:b});syncReaction(p);b.onclick=()=>saveReaction(p,k,!((reactionsParAffiche[p]||{})[k]));}
+
 function afficherEspaceMembre(user){
   const counts={STANDARD:20,PREMIUM:25,VIP:30};
   const plan=String(user.formule||"STANDARD").toUpperCase();
   const count=counts[plan]||20;
   const totals={STANDARD:75000,PREMIUM:200000,VIP:585000};
   const amountPerPhoto=Math.floor((totals[plan]||75000)/count);
-  const selectedPosters=new Set();
+  reactionsParAffiche={};boutonsReaction={};
+  api('/api/reactions').then(data=>{(data.reactions||[]).forEach(r=>{reactionsParAffiche[r.poster_id]={liked:r.liked,thumbed:r.thumbed};syncReaction(r.poster_id);});}).catch(()=>{});
   const balanceElement=document.getElementById("member-balance");
   const showBalance=amount=>{balanceElement.textContent=Number(amount||0).toLocaleString("fr-FR")+" FCFA";};
   const loadRewardBalance=async()=>{try{const data=await api("/api/rewards/balance");showBalance(data.balance);}catch(e){showBalance(0);}};
