@@ -68,6 +68,7 @@
       </section>
       <p class="member-note" id="member-description"></p>
       <div id="catalogue" class="catalogue"></div>
+      <div style="font-size:10px;opacity:.65;text-align:center;padding:12px">Affiches et images référencées via TMDB. Ce produit utilise les images TMDB sans être approuvé ni certifié par TMDB.</div>
       <div id="poster-detail" class="poster-detail hidden" role="dialog" aria-modal="true">
         <div class="poster-detail-panel">
           <button class="poster-close" type="button" onclick="fermerDetails()">✕</button>
@@ -152,15 +153,30 @@ function afficherEspaceMembre(user){
   const grid=document.getElementById("catalogue");grid.innerHTML="";
   const sectionNames=["Pour vous","Films populaires","À découvrir"];
   const sections=sectionNames.map(name=>{const section=document.createElement("section");section.className="catalogue-section";const heading=document.createElement("h2");heading.className="catalogue-title";heading.textContent=name;const row=document.createElement("div");row.className="catalogue-row";section.append(heading,row);grid.append(section);return row;});
-  const titles=["L'OMBRE DU ROI","DERNIER HORIZON","MISSION ORION","LE SECRET DES SABLES","NUIT ROUGE","AU-DELÀ DU TEMPS","LA CITÉ PERDUE","SERMENT DE FEU","ÉCHO DU SILENCE","LES ÉTOILES NOIRES"];
+  const catalog=[
+    {title:"The Dark Knight",poster:"https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg",backdrop:"https://image.tmdb.org/t/p/w1280/dqK9Hag105tghRQSqLSfrkvQnA.jpg",year:"2008",genre:"Action • Crime"},
+    {title:"Star Wars",poster:"https://image.tmdb.org/t/p/w500/6FfCtAuVAW8XJjZ7eWeLibRLWTw.jpg",backdrop:"https://image.tmdb.org/t/p/w1280/2w4xG178RpB4MDAIfTkqAuSJzec.jpg",year:"1977",genre:"Science-fiction • Aventure"},
+    {title:"Spider-Man: Across the Spider-Verse",poster:"https://image.tmdb.org/t/p/w500/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg",backdrop:"https://image.tmdb.org/t/p/w1280/nGxUxi3PfXDRm7Vg95VBNgNM8yc.jpg",year:"2023",genre:"Animation • Action"},
+    {title:"Les Gardiens de la Galaxie Vol. 3",poster:"https://image.tmdb.org/t/p/w500/r2J02Z2OpNTctfOSN1Ydgii51I3.jpg",backdrop:"https://image.tmdb.org/t/p/w1280/dQObIWkxfzKEDhtjOSoFnyCVgt0.jpg",year:"2023",genre:"Science-fiction • Aventure"},
+    {title:"Demon Slayer",poster:"https://image.tmdb.org/t/p/w500/xUfRZu2mi8jH6SzQEJGP6tjBuYj.jpg",backdrop:"https://image.tmdb.org/t/p/w1280/nTvM4mhqNlHIvUkI1gVnW6XP7GG.jpg",year:"2019",genre:"Série • Animation"},
+    {title:"Shazam! Fury of the Gods",poster:"https://image.tmdb.org/t/p/w500/2VK4d3mqqTc7LVZLnLPeRiPaJ71.jpg",backdrop:"https://image.tmdb.org/t/p/w1280/wybmSmviUXxlBmX44gtpow5Y9TB.jpg",year:"2023",genre:"Fantastique • Action"},
+    {title:"65 : La Terre d'avant",poster:"https://image.tmdb.org/t/p/w500/rzRb63TldOKdKydCvWJM8B6EkPM.jpg",backdrop:"https://image.tmdb.org/t/p/w1280/eSVu1FvGPy86TDo4hQbpuHx55DJ.jpg",year:"2023",genre:"Science-fiction • Thriller"},
+    {title:"Avatar : La Voie de l'eau",poster:"https://image.tmdb.org/t/p/w500/t6HIqrRAclMCA60NsSmeqe9RmNV.jpg",backdrop:"https://image.tmdb.org/t/p/w1280/s16H6tpK2utvwDtzZ8Qy4qm5Emw.jpg",year:"2022",genre:"Aventure • Science-fiction"},
+    {title:"Oppenheimer",poster:"https://image.tmdb.org/t/p/w500/ptpr0kGAckfQkJeJIt8st5dglvd.jpg",backdrop:"https://image.tmdb.org/t/p/w1280/fm6KqXpk3M2HVveHwCrBSSBaO0V.jpg",year:"2023",genre:"Drame • Histoire"},
+    {title:"Barbie",poster:"https://image.tmdb.org/t/p/w500/iuFNMS8U5cb6xfzi51Dbkovj7vM.jpg",backdrop:"https://image.tmdb.org/t/p/w1280/ctMserH8g2SeOAnCw5gFjdQF8mo.jpg",year:"2023",genre:"Comédie • Aventure"}
+  ];
   for(let i=1;i<=count;i++){
     const card=document.createElement("article");card.className="photo-card";
+    const movie=catalog[(i-1)%catalog.length];
     const visual=document.createElement("div");visual.className="photo-placeholder";
-    visual.style.cursor="default";
-    const small=document.createElement("small");small.textContent="CINÉMA • BANDE-ANNONCE";
-    const heading=document.createElement("strong");heading.textContent=titles[(i-1)%titles.length];
+    visual.style.cursor="pointer";
+    visual.style.backgroundImage="linear-gradient(0deg,rgba(0,0,0,.88),rgba(0,0,0,.02) 62%),url('"+movie.poster+"')";
+    visual.style.backgroundSize="cover";visual.style.backgroundPosition="center top";
+    const small=document.createElement("small");small.textContent=movie.year+" • "+movie.genre;
+    const heading=document.createElement("strong");heading.textContent=movie.title;
     visual.append(small,heading);
-    const caption=document.createElement("div");caption.className="photo-caption";caption.textContent="Affiche fictive "+i;
+    visual.onclick=()=>ouvrirDetails(movie);
+    const caption=document.createElement("div");caption.className="photo-caption";caption.textContent=movie.title;
     const actions=document.createElement("div");actions.className="photo-actions";
     const countPosterOnce=()=>{if(!selectedPosters.has(i)){selectedPosters.add(i);updateSelectedTotal();}};
     const like=document.createElement("button");like.type="button";like.textContent="♡ J'aime";like.onclick=()=>{const active=like.textContent.startsWith("♡");like.textContent=active?"♥ Aimé":"♡ J'aime";if(active)countPosterOnce();};
@@ -168,32 +184,32 @@ function afficherEspaceMembre(user){
     recommend.onclick=()=>{const active=recommend.textContent==="👍";recommend.textContent=active?"👍 OK":"👍";if(active)countPosterOnce();};
     const share=document.createElement("button");share.type="button";share.textContent="Partager";
     share.onclick=async()=>{try{if(navigator.share)await navigator.share({title:heading.textContent,text:"Découvre cette affiche sur VideoLike"});else if(navigator.clipboard)await navigator.clipboard.writeText(heading.textContent+" — VideoLike");else alert("Partage non disponible sur cet appareil.");}catch{}};
-    const details=document.createElement("button");details.type="button";details.textContent="Détails";details.onclick=()=>ouvrirDetails(heading.textContent,amountPerPhoto);
+    const details=document.createElement("button");details.type="button";details.textContent="Détails";details.onclick=()=>ouvrirDetails(movie);
     actions.append(like,recommend,share,details);card.append(visual,caption,actions);
     const sectionIndex=Math.min(2,Math.floor((i-1)/(count/3)));sections[sectionIndex].append(card);
   }
   afficherVue("view-membre");
 }
 
-function ouvrirDetails(title,amount){
+function ouvrirDetails(movie){
  const modal=document.getElementById("poster-detail");
- document.getElementById("detail-title").textContent=title;
- document.getElementById("detail-description").textContent="Explorez la fiche de ce titre : bande-annonce à rechercher, galerie visuelle et suggestions similaires.";
- document.getElementById("detail-value").textContent="Valeur indicative de cette affiche : "+amount.toLocaleString("fr-FR")+" FCFA (non retirable).";
+ document.getElementById("detail-title").textContent=movie.title;
+ document.getElementById("detail-description").textContent=movie.year+" • "+movie.genre+" — Découvrez l'affiche et les images de présentation de ce titre.";
+ document.getElementById("detail-value").textContent="";
  const art=document.getElementById("detail-art");
- art.style.backgroundImage="linear-gradient(0deg,rgba(0,0,0,.25),transparent),linear-gradient(135deg,#172554,#7c2d12,#111827)";
+ art.style.backgroundImage="linear-gradient(0deg,rgba(0,0,0,.25),transparent),url('"+movie.backdrop+"')";
  const body=document.querySelector(".detail-copy");
  let extra=document.getElementById("detail-extras");
  if(!extra){extra=document.createElement("div");extra.id="detail-extras";body.append(extra);}
  extra.innerHTML="";
- const trailer=document.createElement("a");trailer.className="trailer-link";trailer.target="_blank";trailer.rel="noopener";trailer.href="https://www.youtube.com/results?search_query="+encodeURIComponent(title+" bande annonce officielle");trailer.textContent="▶ Rechercher la bande-annonce";
+ const trailer=document.createElement("a");trailer.className="trailer-link";trailer.target="_blank";trailer.rel="noopener";trailer.href="https://www.youtube.com/results?search_query="+encodeURIComponent(movie.title+" bande annonce officielle");trailer.textContent="▶ Rechercher la bande-annonce";
  const trailerTitle=document.createElement("h3");trailerTitle.className="detail-subtitle";trailerTitle.textContent="Bande-annonce";
- const galleryTitle=document.createElement("h3");galleryTitle.className="detail-subtitle";galleryTitle.textContent="Photos et scènes";
+ const galleryTitle=document.createElement("h3");galleryTitle.className="detail-subtitle";galleryTitle.textContent="Affiche et image du film";
  const gallery=document.createElement("div");gallery.className="detail-gallery";
- ["#1e3a8a,#0f172a","#7c2d12,#111827","#334155,#020617","#581c87,#111827"].forEach((colors,index)=>{const tile=document.createElement("div");tile.className="detail-gallery-tile";tile.style.background="linear-gradient(145deg,"+colors+")";tile.textContent="Image "+(index+1);gallery.append(tile);});
+ [movie.poster,movie.backdrop].forEach((url,index)=>{const tile=document.createElement("div");tile.className="detail-gallery-tile";tile.style.backgroundImage="linear-gradient(0deg,rgba(0,0,0,.2),transparent),url('"+url+"')";tile.style.backgroundSize="cover";tile.style.backgroundPosition="center";tile.textContent=index===0?"Affiche":"Image du film";gallery.append(tile);});
  const relatedTitle=document.createElement("h3");relatedTitle.className="detail-subtitle";relatedTitle.textContent="À découvrir aussi";
  const related=document.createElement("div");related.className="detail-related";
- ["L'OMBRE DU ROI","DERNIER HORIZON","MISSION ORION","NUIT ROUGE"].filter(x=>x!==title).forEach(name=>{const b=document.createElement("button");b.type="button";b.className="related-chip";b.textContent=name;b.onclick=()=>ouvrirDetails(name,amount);related.append(b);});
+ catalog.filter(x=>x.title!==movie.title).slice(0,4).forEach(item=>{const b=document.createElement("button");b.type="button";b.className="related-chip";b.textContent=item.title;b.onclick=()=>ouvrirDetails(item);related.append(b);});
  extra.append(trailerTitle,trailer,galleryTitle,gallery,relatedTitle,related);
  modal.classList.remove("hidden");
 }
