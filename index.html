@@ -13,8 +13,8 @@
         <div id="member-name"></div>
         <div style="margin-top:16px;font-size:13px;opacity:.8">SOLDE RETIRABLE</div>
         <div class="member-balance">0 FCFA</div>
-        <div style="margin-top:14px;font-size:12px;opacity:.8">VALEUR INDICATIVE DE L’AFFICHE SÉLECTIONNÉE (NON PAYABLE)</div>
-        <div id="selected-photo-amount" style="font-size:22px;font-weight:800;margin-top:4px">Aucune affiche sélectionnée</div>
+        <div style="margin-top:14px;font-size:12px;opacity:.8">VALEUR INDICATIVE CUMULÉE (NON RETIRABLE)</div>
+        <div id="selected-photo-amount" style="font-size:22px;font-weight:800;margin-top:4px">0 FCFA</div>
       </div>
       <h2 style="margin-top:18px">Mes photos publicitaires</h2>
       <p class="member-note" id="member-description"></p>
@@ -87,7 +87,9 @@ function afficherEspaceMembre(user){
   const count=counts[plan]||20;
   const totals={STANDARD:75000,PREMIUM:200000,VIP:585000};
   const amountPerPhoto=Math.floor((totals[plan]||75000)/count);
-  document.getElementById("selected-photo-amount").textContent="Aucune affiche sélectionnée";
+  const selectedPosters=new Set();
+  const updateSelectedTotal=()=>{document.getElementById("selected-photo-amount").textContent=(selectedPosters.size*amountPerPhoto).toLocaleString("fr-FR")+" FCFA";};
+  updateSelectedTotal();
   document.getElementById("member-title").textContent="Formule "+plan;
   document.getElementById("member-name").textContent=(user.prenom||"")+" "+(user.nom||"");
   document.getElementById("member-description").textContent="Votre formule comprend "+count+" affiches fictives. Les boutons permettent d'interagir et de partager les visuels ; ils ne créditent pas d'argent.";
@@ -98,7 +100,7 @@ function afficherEspaceMembre(user){
     const visual=document.createElement("div");visual.className="photo-placeholder";
     visual.style.cursor="pointer";
     visual.title="Appuyez pour afficher la valeur indicative";
-    visual.onclick=()=>{document.getElementById("selected-photo-amount").textContent=amountPerPhoto.toLocaleString("fr-FR")+" FCFA";};
+    visual.onclick=()=>{if(!selectedPosters.has(i)){selectedPosters.add(i);caption.textContent="Affiche fictive "+i+" • Sélectionnée";visual.style.outline="3px solid #16a34a";}updateSelectedTotal();};
     const small=document.createElement("small");small.textContent="CINÉMA • BANDE-ANNONCE";
     const heading=document.createElement("strong");heading.textContent=titles[(i-1)%titles.length];
     visual.append(small,heading);
