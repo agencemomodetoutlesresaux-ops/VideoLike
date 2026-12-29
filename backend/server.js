@@ -59,6 +59,17 @@ if (DATABASE_URL) await pool.query(`
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )
 `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS reward_events (
+      id BIGSERIAL PRIMARY KEY,
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      poster_id INTEGER NOT NULL CHECK (poster_id BETWEEN 1 AND 30),
+      amount_fcfa INTEGER NOT NULL CHECK (amount_fcfa > 0),
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','funded')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(user_id, poster_id)
+    )
+  `);
 
 function issueCookie(res, payload) {
   const token = jwt.sign(payload, JWT_SECRET, { expiresIn: "7d" });
@@ -137,6 +148,34 @@ app.get("/api/me", requireAuth, async (req, res) => {
   const result = await pool.query("SELECT id, nom, prenom, email, pays, formule, status FROM users WHERE id=$1", [req.auth.sub]);
   if (!result.rowCount) return res.status(404).json({ error: "Compte introuvable." });
   res.json({ role: "member", user: result.rows[0] });
+});
+app.get("/api/rewards/balance", requireAuth, async (req, res) => {
+  if (req.auth.role !== "member") return res.status(403).json({ error: "Espace membre uniquement." });
+  const user = await pool.query("SELECT status FROM users WHERE id=$1", [req.auth.sub]);
+  if (!user.rowCount || user.rows[0].status !== "active") return res.status(403).json({ error: "Compte membre non activé." });
+  const result = await pool.query(
+    "SELECT COALESCE(SUM(amount_fcfa),0)::int AS total, COUNT(*)::int AS photos FROM reward_events WHERE user_id=$1 AND status='pending'",
+    [req.auth.sub]
+  );
+  res.json({ balance: result.rows[0].total, photos: result.rows[0].photos, status: "pending" });
+});
+app.post("/api/rewards/poster", requireAuth, async (req, res) => {
+  if (req.auth.role !== "member") return res.status(403).json({ error: "Espace membre uniquement." });
+  const posterId = Number(req.body?.posterId);
+  if (!Number.isInteger(posterId) || posterId < 1 || posterId > 30) return res.status(400).json({ error: "Affiche invalide." });
+  const user = await pool.query("SELECT formule, status FROM users WHERE id=$1", [req.auth.sub]);
+  if (!user.rowCount || user.rows[0].status !== "active") return res.status(403).json({ error: "Compte membre non activé." });
+  const amounts = { STANDARD: 3750, PREMIUM: 8000, VIP: 19500 };
+  const amount = amounts[user.rows[0].formule];
+  await pool.query(
+    "INSERT INTO reward_events (user_id, poster_id, amount_fcfa) VALUES ($1,$2,$3) ON CONFLICT (user_id, poster_id) DO NOTHING",
+    [req.auth.sub, posterId, amount]
+  );
+  const result = await pool.query(
+    "SELECT COALESCE(SUM(amount_fcfa),0)::int AS total, COUNT(*)::int AS photos FROM reward_events WHERE user_id=$1 AND status='pending'",
+    [req.auth.sub]
+  );
+  res.json({ balance: result.rows[0].total, photos: result.rows[0].photos, amount, status: "pending" });
 });
 app.get("/api/admin/users", requireAuth, requireAdmin, async (_req, res) => {
   const result = await pool.query("SELECT id, nom, prenom, email, pays, formule, status, created_at FROM users ORDER BY created_at DESC");
