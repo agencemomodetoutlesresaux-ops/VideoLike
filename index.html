@@ -102,7 +102,7 @@
 const API = "https://videolike-api.onrender.com";
 let formuleSelectionnee = "STANDARD";
 async function api(path, options={}) {
-  const token = sessionStorage.getItem("vl_token");
+  const token = localStorage.getItem("vl_token");
   const response = await fetch(API + path, {
     ...options,
     credentials:"include",
@@ -110,8 +110,8 @@ async function api(path, options={}) {
   });
   const data = await response.json().catch(()=>({}));
   if (!response.ok) throw new Error(data.error || "Une erreur est survenue.");
-  if (data.token) sessionStorage.setItem("vl_token", data.token);
-  if (path === "/api/logout") sessionStorage.removeItem("vl_token");
+  if (data.token) localStorage.setItem("vl_token", data.token);
+  if (path === "/api/logout") localStorage.removeItem("vl_token");
   return data;
 }
 function afficherVue(id) {
