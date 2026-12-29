@@ -39,9 +39,13 @@ app.use((req, res, next) => {
   next();
 });
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
-app.use("/api", limiter);\napp.use("/api", (req, res, next) => {\n  if (!DATABASE_URL && !["/admin/login", "/logout"].includes(req.path)) return res.status(503).json({ error: "La base de données doit encore être reliée." });\n  next();\n});
+app.use("/api", limiter);
+app.use("/api", (req, res, next) => {
+  if (!DATABASE_URL && !["/admin/login", "/logout"].includes(req.path)) return res.status(503).json({ error: "La base de données doit encore être reliée." });
+  next();
+});
 
-await pool.query(`
+if (DATABASE_URL) await pool.query(`
   CREATE TABLE IF NOT EXISTS users (
     id BIGSERIAL PRIMARY KEY,
     nom TEXT NOT NULL,
