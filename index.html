@@ -45,8 +45,12 @@
     .trailer-link{display:block;background:#dc2626;color:#fff;text-decoration:none;text-align:center;padding:13px;border-radius:10px;font-weight:800;font-size:14px}
     .detail-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     .detail-gallery-tile{aspect-ratio:16/9;border-radius:9px;display:flex;align-items:flex-end;padding:9px;color:#fff;font-size:11px;font-weight:700}
-    .detail-related{display:flex;flex-wrap:wrap;gap:7px}
-    .related-chip{background:#263244;color:#fff;border:1px solid #475569;border-radius:18px;padding:8px 11px;font-size:11px}
+    
+    .detail-related{display:flex;gap:10px;overflow-x:auto;padding:2px 0 12px;scroll-snap-type:x mandatory}
+    .detail-related-poster{flex:0 0 88px;width:88px;padding:0;border:1px solid #475569;border-radius:9px;overflow:hidden;background:#263244;color:#fff;text-align:left;scroll-snap-align:start}
+    .detail-related-poster img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover}
+    .detail-related-poster span{display:block;padding:6px;font-size:10px;line-height:1.3;font-weight:700}
+
     .detail-copy .btn{margin-top:16px}
 
   </style></head><body>  <main class="wrap">    <!-- ÉCRAN 1 : OFFRES -->    <div id="view-offres">      <section class="hero">        <div class="logo">TV</div>        <h1>Ombres de la Nuit</h1>        <p class="lead">Découvrez des affiches de films fictifs et un espace membre selon votre formule.</p>        <a class="btn btn-blue" href="#offres">Obtenir 3 mois offerts</a>        <a class="btn btn-light" href="#offres">Découvrir les Offres</a>      </section>      <section id="offres">        <h2>Étape 1 : Choisissez votre formule</h2>        <article class="plan">          <div class="plan-name">Standard</div>          <div class="price blue">6 300 FCFA</div>          <p class="meta">Accès au catalogue Standard. Aucune rémunération n'est garantie.</p>          <button class="btn btn-blue" type="button" onclick="ouvrirInscription('STANDARD')">Choisir la formule Standard</button>        </article>        <article class="plan">          <div class="plan-name">Premium</div>          <div class="price green">8 300 FCFA</div>          <p class="meta">Accès au catalogue Premium. Aucune rémunération n'est garantie.</p>          <button class="btn btn-green" type="button" onclick="ouvrirInscription('PREMIUM')">Choisir la formule Premium</button>        </article>        <article class="plan vip">          <span class="badge">POPULAIRE</span>          <div class="plan-name">VIP</div>          <div class="price orange">15 000 FCFA</div>          <p class="meta">Accès au catalogue VIP. Aucune rémunération n'est garantie.</p>          <button class="btn btn-orange" type="button" onclick="ouvrirInscription('VIP')">Choisir la formule Populaire</button>        </article>      </section>      <section class="login-box" style="margin-top:12px"><button class="back-btn" type="button" onclick="ouvrirLeader()">Accès administrateur</button></section>
@@ -210,7 +214,7 @@ function ouvrirDetails(movie){
  [movie.poster,movie.backdrop].forEach((url,index)=>{const tile=document.createElement("div");tile.className="detail-gallery-tile";tile.style.backgroundImage="linear-gradient(0deg,rgba(0,0,0,.2),transparent),url('"+url+"')";tile.style.backgroundSize="cover";tile.style.backgroundPosition="center";tile.textContent=index===0?"Affiche":"Image du film";gallery.append(tile);});
  const relatedTitle=document.createElement("h3");relatedTitle.className="detail-subtitle";relatedTitle.textContent="À découvrir aussi";
  const related=document.createElement("div");related.className="detail-related";
- catalog.filter(x=>x.title!==movie.title).slice(0,4).forEach(item=>{const b=document.createElement("button");b.type="button";b.className="related-chip";b.textContent=item.title;b.onclick=()=>ouvrirDetails(item);related.append(b);});
+ catalog.filter(x=>x.title!==movie.title).slice(0,8).forEach(item=>{const b=document.createElement("button");b.type="button";b.className="detail-related-poster";b.setAttribute("aria-label","Ouvrir "+item.title);const img=document.createElement("img");img.src=item.poster;img.alt="Affiche "+item.title;img.loading="lazy";const label=document.createElement("span");label.textContent=item.title;b.append(img,label);b.onclick=()=>ouvrirDetails(item);related.append(b);});
  extra.append(trailerTitle,trailer,galleryTitle,gallery,relatedTitle,related);
  modal.classList.remove("hidden");
 }
