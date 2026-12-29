@@ -179,7 +179,7 @@ app.get("/api/rewards/balance", requireAuth, async (req, res) => {
   const user = await pool.query("SELECT status FROM users WHERE id=$1", [req.auth.sub]);
   if (!user.rowCount || user.rows[0].status !== "active") return res.status(403).json({ error: "Compte membre non activé." });
   const result = await pool.query(
-    "SELECT COALESCE(SUM(amount_fcfa),0)::int AS total, COUNT(*)::int AS photos FROM reward_events WHERE user_id=$1 AND status='pending'",
+    "SELECT GREATEST(0, COALESCE((SELECT SUM(amount_fcfa) FROM reward_events WHERE user_id=$1 AND status='pending'),0) - COALESCE((SELECT SUM(amount_fcfa) FROM withdrawal_requests WHERE user_id=$1 AND status='approved'),0))::int AS total, COUNT(*)::int AS photos FROM reward_events WHERE user_id=$1 AND status='pending'",
     [req.auth.sub]
   );
   res.json({ balance: result.rows[0].total, photos: result.rows[0].photos, status: "pending" });
@@ -231,9 +231,9 @@ app.post("/api/withdrawals", requireAuth, async (req, res) => {
   if (!user.rowCount || user.rows[0].status !== "active") return res.status(403).json({ error: "Compte membre non activé." });
   const existing = await pool.query("SELECT id FROM withdrawal_requests WHERE user_id=$1 AND status IN ('leader_review','in_progress','admin_review') LIMIT 1", [req.auth.sub]);
   if (existing.rowCount) return res.status(409).json({ error: "Une demande de retrait est déjà en cours." });
-  const total = await pool.query("SELECT COALESCE(SUM(amount_fcfa),0)::int AS total FROM reward_events WHERE user_id=$1 AND status='funded'", [req.auth.sub]);
+  const total = await pool.query("SELECT GREATEST(0, COALESCE((SELECT SUM(amount_fcfa) FROM reward_events WHERE user_id=$1 AND status='pending'),0) - COALESCE((SELECT SUM(amount_fcfa) FROM withdrawal_requests WHERE user_id=$1 AND status='approved'),0))::int AS total", [req.auth.sub]);
   const result = await pool.query(
-    "INSERT INTO withdrawal_requests (user_id, network, phone, amount_fcfa) VALUES ($1,$2,$3,$4) RETURNING id, network, phone, amount_fcfa, status, created_at",
+    "INSERT INTO withdrawal_requests (user_id, network, phone, amount_fcfa, status) VALUES ($1,$2,$3,$4,'in_progress') RETURNING id, network, phone, amount_fcfa, status, created_at",
     [req.auth.sub, network, phone, total.rows[0].total]
   );
   res.status(201).json({ request: result.rows[0] });
@@ -263,9 +263,9 @@ app.get("/api/admin/withdrawals", requireAuth, requireAdmin, async (_req, res) =
 });
 app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async (req, res) => {
   const status = req.body?.status;
-  if (!["in_progress","approved","rejected"].includes(status)) return res.status(400).json({ error: "Statut invalide." });
+  if (!["approved","rejected"].includes(status)) return res.status(400).json({ error: "Statut invalide." });
   const result = await pool.query(
-    "UPDATE withdrawal_requests SET status=$1, updated_at=NOW() WHERE id=$2 AND status IN ('leader_review','in_progress','admin_review') RETURNING id, status",
+    "UPDATE withdrawal_requests SET status=$1, updated_at=NOW() WHERE id=$2 AND status='in_progress' RETURNING id, status",
     [status, req.params.id]
   );
   if (!result.rowCount) return res.status(404).json({ error: "Demande introuvable ou déjà traitée." });
