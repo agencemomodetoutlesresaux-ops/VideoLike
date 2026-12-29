@@ -259,9 +259,9 @@ function afficherStatutRetrait(request){
   retraitActuel=request;
   const box=document.getElementById("withdraw-status"), submit=document.getElementById("withdraw-submit");
   if(!request){box.classList.add("hidden");submit.classList.add("hidden");return;}
-  const labels={leader_review:"Demande envoyée : contactez votre Leader pour qu’il lance le retrait.",in_progress:"Le Leader a lancé le retrait. Vous pouvez maintenant confirmer l’envoi.",admin_review:"",approved:"Demande acceptée. Le paiement doit encore être effectué et confirmé séparément.",rejected:"Demande refusée. Contactez votre Leader pour plus d’informations."};
-  box.textContent=labels[request.status]||("Statut : "+request.status);box.classList.toggle("hidden",!labels[request.status] && request.status==="admin_review");
-  submit.classList.toggle("hidden",request.status!=="in_progress");
+  const labels={leader_review:"",in_progress:"Votre demande de retrait est en cours.",admin_review:"",approved:"Demande acceptée. Le solde du site a été déduit (simulation, aucun paiement Mobile Money effectué).",rejected:"Demande refusée. Contactez votre administrateur."};
+  box.textContent=labels[request.status]||("Statut : "+request.status);box.classList.toggle("hidden",!labels[request.status]);
+  submit.classList.add("hidden");
   const form=document.getElementById("withdraw-form");if(form)form.classList.toggle("hidden",!["rejected"].includes(request.status));
 }
 async function actualiserRetrait(){
@@ -319,8 +319,7 @@ async function chargerRetraits(){
    const title=document.createElement("strong");title.textContent=w.prenom+" "+w.nom+" — "+w.formule;
    const info=document.createElement("p");info.className="meta";info.textContent=w.network+" • "+w.phone+" • "+Number(w.amount_fcfa).toLocaleString("fr-FR")+" FCFA • "+w.status;
    card.append(title,info);
-   if(w.status==="leader_review"){const b=document.createElement("button");b.className="btn btn-orange";b.textContent="Lancer le retrait";b.onclick=()=>changerStatutRetrait(w.id,"in_progress");card.append(b);}
-   if(w.status==="admin_review"){const accept=document.createElement("button");accept.className="btn btn-green";accept.textContent="Accepter";accept.onclick=()=>changerStatutRetrait(w.id,"approved");const refuse=document.createElement("button");refuse.className="btn btn-light";refuse.style.marginTop="8px";refuse.textContent="Refuser";refuse.onclick=()=>changerStatutRetrait(w.id,"rejected");card.append(accept,refuse);}
+   if(w.status==="in_progress"){const accept=document.createElement("button");accept.className="btn btn-green";accept.textContent="Accepter";accept.onclick=()=>changerStatutRetrait(w.id,"approved");const refuse=document.createElement("button");refuse.className="btn btn-light";refuse.style.marginTop="8px";refuse.textContent="Refuser";refuse.onclick=()=>changerStatutRetrait(w.id,"rejected");card.append(accept,refuse);}
    box.append(card);
   });
  }catch(e){box.textContent=e.message;}
