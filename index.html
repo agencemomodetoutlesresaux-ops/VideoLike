@@ -208,7 +208,6 @@ function afficherEspaceMembre(user){
     visual.onclick=()=>ouvrirDetails(movie,i);
     const caption=document.createElement("div");caption.className="photo-caption";caption.textContent=movie.title;
     const actions=document.createElement("div");actions.className="photo-actions";
-    const countPosterOnce=async()=>{if(selectedPosters.has(i))return;selectedPosters.add(i);try{const data=await api("/api/rewards/poster",{method:"POST",body:JSON.stringify({posterId:i})});showBalance(data.balance);}catch(e){selectedPosters.delete(i);alert(e.message);}};
     const like=document.createElement('button');like.type='button';bindReaction(i,'liked',like);
     const recommend=document.createElement('button');recommend.type='button';bindReaction(i,'thumbed',recommend);
     window.posterRewardHandlers=window.posterRewardHandlers||{};
@@ -264,6 +263,7 @@ function afficherStatutRetrait(request){
   const labels={leader_review:"Demande envoyée : contactez votre Leader pour qu’il lance le retrait.",in_progress:"Le Leader a lancé le retrait. Vous pouvez maintenant confirmer l’envoi.",admin_review:"Votre demande est en cours de vérification par l’administrateur.",approved:"Demande acceptée. Le paiement doit encore être effectué et confirmé séparément.",rejected:"Demande refusée. Contactez votre Leader pour plus d’informations."};
   box.textContent=labels[request.status]||("Statut : "+request.status);box.classList.remove("hidden");
   submit.classList.toggle("hidden",request.status!=="in_progress");
+  const form=document.getElementById("withdraw-form");if(form)form.classList.toggle("hidden",!["rejected"].includes(request.status));
 }
 async function actualiserRetrait(){
   try{const data=await api("/api/withdrawals/me");afficherStatutRetrait(data.request);}
