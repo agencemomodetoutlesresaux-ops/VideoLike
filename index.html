@@ -15,6 +15,7 @@
       --green: #16a34a;
       --orange: #f97316;
       --yellow: #f59e0b;
+      --red: #dc2626;
     }
     * { box-sizing: border-box; }
     body {
@@ -65,6 +66,12 @@
     .btn-green { background: var(--green); color: #fff; }
     .btn-orange { background: var(--yellow); color: #fff; }
     .btn-submit { background: #ff7a00; color: #fff; margin-top: 8px; font-size: 16px; }
+    .btn-logout {
+      background: #fff;
+      color: var(--red);
+      border: 1px solid #fecaca;
+      margin-top: 12px;
+    }
     h2 { font-size: 18px; margin: 26px 0 14px; }
     .plan {
       border: 1px solid var(--border);
@@ -98,7 +105,7 @@
       margin-top: 16px;
     }
 
-    /* Style du formulaire Créer un compte */
+    /* Formulaires */
     .back-btn {
       background: none;
       border: none;
@@ -156,6 +163,48 @@
       text-decoration: none;
       font-weight: 600;
     }
+    .error-msg {
+      color: var(--red);
+      font-size: 14px;
+      text-align: center;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    /* Écran Compte en attente */
+    .pending-icon {
+      font-size: 48px;
+      text-align: center;
+      margin: 10px 0 14px;
+    }
+    .pending-title {
+      text-align: center;
+      font-size: 26px;
+      font-weight: 800;
+      margin: 0 0 10px;
+    }
+    .pending-text {
+      text-align: center;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.5;
+      margin: 0 0 22px;
+    }
+    .info-card {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 22px;
+      font-size: 15px;
+      line-height: 1.8;
+    }
+    .info-card strong { color: #111827; }
+    .formule-highlight {
+      color: #d97706;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
 
     /* Bouton flottant vert avec badge 1 */
     .support {
@@ -208,14 +257,14 @@
           <div class="plan-name">Standard</div>
           <div class="price blue">6 300 FCFA</div>
           <p class="meta">Bonus de 3% | Gains de 50.000 à 75.000 FCFA / jour.</p>
-          <button class="btn btn-blue" type="button" onclick="ouvrirInscription('Standard - 6 300 FCFA')">Choisir la formule Standard</button>
+          <button class="btn btn-blue" type="button" onclick="ouvrirInscription('STANDARD')">Choisir la formule Standard</button>
         </article>
 
         <article class="plan">
           <div class="plan-name">Premium</div>
           <div class="price green">8 300 FCFA</div>
           <p class="meta">Bonus de 6% | Gains de 90.000 à 140.000 FCFA / jour.</p>
-          <button class="btn btn-green" type="button" onclick="ouvrirInscription('Premium - 8 300 FCFA')">Choisir la formule Premium</button>
+          <button class="btn btn-green" type="button" onclick="ouvrirInscription('PREMIUM')">Choisir la formule Premium</button>
         </article>
 
         <article class="plan vip">
@@ -223,20 +272,20 @@
           <div class="plan-name">VIP</div>
           <div class="price orange">15 000 FCFA</div>
           <p class="meta">Bonus de 10% | Gains de 250.000 à 320.000 FCFA / jour.</p>
-          <button class="btn btn-orange" type="button" onclick="ouvrirInscription('VIP - 15 000 FCFA')">Choisir la formule Populaire</button>
+          <button class="btn btn-orange" type="button" onclick="ouvrirInscription('VIP')">Choisir la formule Populaire</button>
         </article>
       </section>
 
       <section class="login-box">
         <div class="plan-name">Déjà membre ? Connexion</div>
         <p class="meta">Entrez vos identifiants pour accéder à votre espace.</p>
-        <button class="btn btn-light" type="button" onclick="ouvrirInscription('Connexion')">Se connecter</button>
+        <button class="btn btn-light" type="button" onclick="ouvrirConnexion()">Se connecter</button>
       </section>
     </div>
 
     <!-- ÉCRAN 2 : FORMULAIRE CRÉER UN COMPTE -->
     <div id="view-inscription" class="hidden">
-      <button class="back-btn" type="button" onclick="retourOffres()">← Retour aux offres</button>
+      <button class="back-btn" type="button" onclick="afficherVue('view-offres')">← Retour aux offres</button>
       <h1 class="form-title">Créer un compte</h1>
       <p class="form-sub" id="formule-choisie">Rejoignez la plateforme</p>
 
@@ -286,12 +335,59 @@
           </select>
         </div>
 
+        <div id="signup-error" class="error-msg hidden"></div>
+
         <button class="btn btn-submit" type="submit">Créer mon compte</button>
 
         <div class="switch-link">
-          <a href="#" onclick="event.preventDefault(); alert('Page de connexion à ajouter.');">Déjà un compte ? Connectez-vous</a>
+          <a href="#" onclick="event.preventDefault(); ouvrirConnexion();">Déjà un compte ? Connectez-vous</a>
         </div>
       </form>
+    </div>
+
+    <!-- ÉCRAN 3 : CONNEXION -->
+    <div id="view-connexion" class="hidden">
+      <button class="back-btn" type="button" onclick="afficherVue('view-offres')">← Retour aux offres</button>
+      <h1 class="form-title">Connexion</h1>
+      <p class="form-sub">Entrez vos identifiants pour accéder à votre espace.</p>
+
+      <form onsubmit="connecterCompte(event)">
+        <div class="field">
+          <label for="login-email">E-mail</label>
+          <input id="login-email" type="email" placeholder="votre@email.com" required />
+        </div>
+
+        <div class="field">
+          <label for="login-password">Mot de passe</label>
+          <input id="login-password" type="password" placeholder="........" required />
+        </div>
+
+        <div id="login-error" class="error-msg hidden"></div>
+
+        <button class="btn btn-submit" type="submit">Se connecter</button>
+
+        <div class="switch-link">
+          <a href="#" onclick="event.preventDefault(); ouvrirInscription('STANDARD');">Pas encore de compte ? S'inscrire</a>
+        </div>
+      </form>
+    </div>
+
+    <!-- ÉCRAN 4 : COMPTE EN ATTENTE -->
+    <div id="view-attente" class="hidden">
+      <div class="pending-icon">⏳</div>
+      <h1 class="pending-title">Compte en attente</h1>
+      <p class="pending-text">
+        Votre compte a bien été créé. Il est actuellement en attente d'activation par un administrateur.
+      </p>
+
+      <div class="info-card">
+        <div><strong>Email :</strong> <span id="info-email"></span></div>
+        <div><strong>Pays :</strong> <span id="info-pays"></span></div>
+        <div><strong>Formule choisie :</strong> <span id="info-formule" class="formule-highlight"></span></div>
+      </div>
+
+      <button class="btn btn-light" type="button" onclick="alert('L\'assistance vous contactera très bientôt.')">Contacter l'assistance</button>
+      <button class="btn btn-logout" type="button" onclick="seDeconnecter()">Se déconnecter</button>
     </div>
   </main>
 
@@ -301,25 +397,116 @@
   </a>
 
   <script>
-    function ouvrirInscription(formule) {
-      document.getElementById('view-offres').classList.add('hidden');
-      document.getElementById('view-inscription').classList.remove('hidden');
-      document.getElementById('formule-choisie').textContent = 'Formule choisie : ' + formule;
+    var formuleSelectionnee = 'STANDARD';
+
+    function afficherVue(id) {
+      ['view-offres', 'view-inscription', 'view-connexion', 'view-attente'].forEach(function (v) {
+        document.getElementById(v).classList.add('hidden');
+      });
+      document.getElementById(id).classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function retourOffres() {
-      document.getElementById('view-inscription').classList.add('hidden');
-      document.getElementById('view-offres').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    function ouvrirInscription(formule) {
+      formuleSelectionnee = formule;
+      document.getElementById('formule-choisie').textContent = 'Formule choisie : ' + formule;
+      document.getElementById('signup-error').classList.add('hidden');
+      afficherVue('view-inscription');
+    }
+
+    function ouvrirConnexion() {
+      document.getElementById('login-error').classList.add('hidden');
+      afficherVue('view-connexion');
+    }
+
+    function getUsers() {
+      try {
+        return JSON.parse(localStorage.getItem('vl_users') || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveUsers(users) {
+      localStorage.setItem('vl_users', JSON.stringify(users));
+    }
+
+    function afficherCompteEnAttente(user) {
+      document.getElementById('info-email').textContent = user.email;
+      document.getElementById('info-pays').textContent = user.pays;
+      document.getElementById('info-formule').textContent = user.formule;
+      afficherVue('view-attente');
     }
 
     function validerCompte(event) {
       event.preventDefault();
-      var prenom = document.getElementById('prenom').value;
-      alert('Compte enregistré pour ' + prenom + ' !');
+      var nom = document.getElementById('nom').value.trim();
+      var prenom = document.getElementById('prenom').value.trim();
+      var dob = document.getElementById('dob').value;
+      var email = document.getElementById('email').value.trim().toLowerCase();
+      var password = document.getElementById('password').value;
+      var pays = document.getElementById('pays').value;
+      var err = document.getElementById('signup-error');
+
+      var users = getUsers();
+      var existe = users.some(function (u) { return u.email === email; });
+      if (existe) {
+        err.textContent = 'Un compte existe déjà avec cet e-mail. Connectez-vous.';
+        err.classList.remove('hidden');
+        return;
+      }
+
+      var newUser = {
+        nom: nom,
+        prenom: prenom,
+        dob: dob,
+        email: email,
+        password: password,
+        pays: pays,
+        formule: formuleSelectionnee
+      };
+
+      users.push(newUser);
+      saveUsers(users);
+      localStorage.setItem('vl_current_user', JSON.stringify(newUser));
+      afficherCompteEnAttente(newUser);
     }
+
+    function connecterCompte(event) {
+      event.preventDefault();
+      var email = document.getElementById('login-email').value.trim().toLowerCase();
+      var password = document.getElementById('login-password').value;
+      var err = document.getElementById('login-error');
+
+      var users = getUsers();
+      var found = users.find(function (u) {
+        return u.email === email && u.password === password;
+      });
+
+      if (!found) {
+        err.textContent = 'E-mail ou mot de passe incorrect.';
+        err.classList.remove('hidden');
+        return;
+      }
+
+      localStorage.setItem('vl_current_user', JSON.stringify(found));
+      afficherCompteEnAttente(found);
+    }
+
+    function seDeconnecter() {
+      localStorage.removeItem('vl_current_user');
+      afficherVue('view-offres');
+    }
+
+    // Au chargement : si déjà connecté, afficher directement "Compte en attente"
+    (function init() {
+      try {
+        var saved = localStorage.getItem('vl_current_user');
+        if (saved) {
+          afficherCompteEnAttente(JSON.parse(saved));
+        }
+      } catch (e) {}
+    })();
   </script>
 </body>
 </html>
-
