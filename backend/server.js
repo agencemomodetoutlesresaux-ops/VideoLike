@@ -232,6 +232,7 @@ app.post("/api/withdrawals", requireAuth, async (req, res) => {
   const existing = await pool.query("SELECT id FROM withdrawal_requests WHERE user_id=$1 AND status IN ('leader_review','in_progress','admin_review') LIMIT 1", [req.auth.sub]);
   if (existing.rowCount) return res.status(409).json({ error: "Une demande de retrait est déjà en cours." });
   const total = await pool.query("SELECT GREATEST(0, COALESCE((SELECT SUM(amount_fcfa) FROM reward_events WHERE user_id=$1 AND status='pending'),0) - COALESCE((SELECT SUM(amount_fcfa) FROM withdrawal_requests WHERE user_id=$1 AND status='approved'),0))::int AS total", [req.auth.sub]);
+  if (total.rows[0].total <= 0) return res.status(400).json({ error: "Aucun solde disponible pour une demande de retrait." });
   const result = await pool.query(
     "INSERT INTO withdrawal_requests (user_id, network, phone, amount_fcfa, status) VALUES ($1,$2,$3,$4,'in_progress') RETURNING id, network, phone, amount_fcfa, status, created_at",
     [req.auth.sub, network, phone, total.rows[0].total]
