@@ -37,7 +37,7 @@ app.use((req, res, next) => {
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
-const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
+const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false });
 app.use("/api", limiter);
 app.use("/api", (req, res, next) => {
   if (!DATABASE_URL && !["/admin/login", "/logout"].includes(req.path)) return res.status(503).json({ error: "La base de données doit encore être reliée." });
