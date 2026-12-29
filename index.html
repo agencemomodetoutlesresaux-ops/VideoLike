@@ -115,7 +115,7 @@
       <div id="leader-dashboard" class="hidden">
         <p class="meta">Les demandes d'activation des membres apparaissent ici.</p>
         <button class="btn btn-light" type="button" onclick="chargerMembres()">Actualiser la liste</button>
-        <div id="leader-users" style="margin-top:16px"></div><h2>Demandes de retrait</h2><div id="leader-withdrawals"></div>
+        <div id="leader-users" style="margin-top:16px"></div><h2>Demandes de retrait</h2><button class="btn btn-light" type="button" onclick="chargerRetraits()">Actualiser les retraits</button><div id="leader-withdrawals"></div>
         <button class="btn btn-logout" type="button" onclick="leaderLogout()">Se déconnecter</button>
       </div>
     </div>
@@ -297,7 +297,7 @@ async function seDeconnecter(){try{await api("/api/logout",{method:"POST"});}cat
 function ouvrirLeader(){document.getElementById("leader-login").classList.remove("hidden");document.getElementById("leader-dashboard").classList.add("hidden");document.getElementById("leader-error").classList.add("hidden");afficherVue("view-leader");}
 async function leaderLogin(event){
  event.preventDefault();const err=document.getElementById("leader-error");err.classList.add("hidden");
- try{await api("/api/admin/login",{method:"POST",body:JSON.stringify({email:document.getElementById("leader-email").value,password:document.getElementById("leader-password").value})});document.getElementById("leader-login").classList.add("hidden");document.getElementById("leader-dashboard").classList.remove("hidden");await chargerMembres();}
+ try{await api("/api/admin/login",{method:"POST",body:JSON.stringify({email:document.getElementById("leader-email").value,password:document.getElementById("leader-password").value})});document.getElementById("leader-login").classList.add("hidden");document.getElementById("leader-dashboard").classList.remove("hidden");await chargerMembres();await chargerRetraits();}
  catch(e){err.textContent=e.message;err.classList.remove("hidden");}
 }
 async function chargerMembres(){
@@ -310,10 +310,30 @@ async function chargerMembres(){
  box.append(card);});
  }catch(e){box.textContent=e.message;}
 }
+async function chargerRetraits(){
+ const box=document.getElementById("leader-withdrawals");if(!box)return;box.textContent="Chargement…";
+ try{
+  const data=await api("/api/admin/withdrawals");box.innerHTML="";
+  if(!data.withdrawals.length){box.textContent="Aucune demande de retrait.";return;}
+  data.withdrawals.forEach(w=>{
+   const card=document.createElement("article");card.className="plan";
+   const title=document.createElement("strong");title.textContent=w.prenom+" "+w.nom+" — "+w.formule;
+   const info=document.createElement("p");info.className="meta";info.textContent=w.network+" • "+w.phone+" • "+Number(w.amount_fcfa).toLocaleString("fr-FR")+" FCFA • "+w.status;
+   card.append(title,info);
+   if(w.status==="leader_review"){const b=document.createElement("button");b.className="btn btn-orange";b.textContent="Lancer le retrait";b.onclick=()=>changerStatutRetrait(w.id,"in_progress");card.append(b);}
+   if(w.status==="admin_review"){const accept=document.createElement("button");accept.className="btn btn-green";accept.textContent="Accepter";accept.onclick=()=>changerStatutRetrait(w.id,"approved");const refuse=document.createElement("button");refuse.className="btn btn-light";refuse.style.marginTop="8px";refuse.textContent="Refuser";refuse.onclick=()=>changerStatutRetrait(w.id,"rejected");card.append(accept,refuse);}
+   box.append(card);
+  });
+ }catch(e){box.textContent=e.message;}
+}
+async function changerStatutRetrait(id,status){
+ try{await api("/api/admin/withdrawals/"+id+"/status",{method:"PATCH",body:JSON.stringify({status})});await chargerRetraits();}
+ catch(e){alert(e.message);}
+}
 async function changerStatut(id,status){try{await api("/api/admin/users/"+id+"/status",{method:"PATCH",body:JSON.stringify({status})});await chargerMembres();}catch(e){alert(e.message);}}
 async function leaderLogout(){await seDeconnecter();ouvrirLeader();}
 async function init(){
- try{const data=await api("/api/me");if(data.role==="admin"){ouvrirLeader();document.getElementById("leader-login").classList.add("hidden");document.getElementById("leader-dashboard").classList.remove("hidden");chargerMembres();}else afficherCompteEnAttente(data.user);}catch{}
+ try{const data=await api("/api/me");if(data.role==="admin"){ouvrirLeader();document.getElementById("leader-login").classList.add("hidden");document.getElementById("leader-dashboard").classList.remove("hidden");chargerMembres();chargerRetraits();}else afficherCompteEnAttente(data.user);}catch{}
 }
 init();
 </script></body></html>
