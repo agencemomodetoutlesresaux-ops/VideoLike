@@ -290,7 +290,7 @@ app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async 
         [result.rows[0].user_id]
       );
       await client.query(
-        "UPDATE poster_reactions SET liked=FALSE, thumbed=FALSE, updated_at=NOW() WHERE user_id=$1",
+        "DELETE FROM poster_reactions WHERE user_id=$1",
         [result.rows[0].user_id]
       );
     }
