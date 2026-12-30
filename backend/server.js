@@ -286,7 +286,11 @@ app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async 
     }
     if (status === "approved") {
       await client.query(
-        "UPDATE reward_events SET status='funded' WHERE user_id=$1 AND status='pending'",
+        "DELETE FROM reward_events WHERE user_id=$1",
+        [result.rows[0].user_id]
+      );
+      await client.query(
+        "UPDATE poster_reactions SET liked=FALSE, thumbed=FALSE, updated_at=NOW() WHERE user_id=$1",
         [result.rows[0].user_id]
       );
     }
