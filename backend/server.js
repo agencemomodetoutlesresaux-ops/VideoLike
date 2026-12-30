@@ -64,13 +64,25 @@ if (DATABASE_URL) {
     CREATE TABLE IF NOT EXISTS reward_events (
       id BIGSERIAL PRIMARY KEY,
       user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      poster_id INTEGER NOT NULL CHECK (poster_id BETWEEN 1 AND 30),
+      poster_id INTEGER NOT NULL CHECK (poster_id BETWEEN 1 AND 80),
       amount_fcfa INTEGER NOT NULL CHECK (amount_fcfa > 0),
       status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','funded')),
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE(user_id, poster_id)
     )
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS bonus_events (
+      id BIGSERIAL PRIMARY KEY,
+      user_id BIGINT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+      amount_fcfa INTEGER NOT NULL CHECK (amount_fcfa > 0),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await pool.query("ALTER TABLE reward_events DROP CONSTRAINT IF EXISTS reward_events_poster_id_check");
+  await pool.query("ALTER TABLE reward_events ADD CONSTRAINT reward_events_poster_id_check CHECK (poster_id BETWEEN 1 AND 80)");
+  await pool.query("ALTER TABLE poster_reactions DROP CONSTRAINT IF EXISTS poster_reactions_poster_id_check");
+  await pool.query("ALTER TABLE poster_reactions ADD CONSTRAINT poster_reactions_poster_id_check CHECK (poster_id BETWEEN 1 AND 80)");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS poster_reactions (
       user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -182,12 +194,14 @@ app.get("/api/rewards/balance", requireAuth, async (req, res) => {
     "SELECT COALESCE(SUM(amount_fcfa),0)::int AS total, COUNT(*)::int AS photos FROM reward_events WHERE user_id=$1 AND status='pending'",
     [req.auth.sub]
   );
-  res.json({ balance: result.rows[0].total, photos: result.rows[0].photos, status: "pending" });
+  const bonus = await pool.query("SELECT COALESCE(amount_fcfa,0)::int AS amount FROM bonus_events WHERE user_id=$1", [req.auth.sub]);
+  const bonusAmount = bonus.rows[0]?.amount || 0;
+  res.json({ balance: result.rows[0].total + bonusAmount, photos: result.rows[0].photos, bonus: bonusAmount, status: "pending" });
 });
 app.post("/api/rewards/poster", requireAuth, async (req, res) => {
   if (req.auth.role !== "member") return res.status(403).json({ error: "Espace membre uniquement." });
   const posterId = Number(req.body?.posterId);
-  if (!Number.isInteger(posterId) || posterId < 1 || posterId > 30) return res.status(400).json({ error: "Affiche invalide." });
+  if (!Number.isInteger(posterId) || posterId < 1 || posterId > 80) return res.status(400).json({ error: "Affiche invalide." });
   const user = await pool.query("SELECT formule, status FROM users WHERE id=$1", [req.auth.sub]);
   if (!user.rowCount || user.rows[0].status !== "active") return res.status(403).json({ error: "Compte membre non activé." });
   const amounts = { STANDARD: 3750, PREMIUM: 8000, VIP: 19500 };
@@ -200,7 +214,9 @@ app.post("/api/rewards/poster", requireAuth, async (req, res) => {
     "SELECT COALESCE(SUM(amount_fcfa),0)::int AS total, COUNT(*)::int AS photos FROM reward_events WHERE user_id=$1 AND status='pending'",
     [req.auth.sub]
   );
-  res.json({ balance: result.rows[0].total, photos: result.rows[0].photos, amount, status: "pending" });
+  const bonus = await pool.query("SELECT COALESCE(amount_fcfa,0)::int AS amount FROM bonus_events WHERE user_id=$1", [req.auth.sub]);
+  const bonusAmount = bonus.rows[0]?.amount || 0;
+  res.json({ balance: result.rows[0].total + bonusAmount, photos: result.rows[0].photos, bonus: bonusAmount, amount, status: "pending" });
 });
 
 app.get("/api/reactions", requireAuth, async (req, res) => {
@@ -220,6 +236,17 @@ app.put("/api/reactions/:posterId", requireAuth, async (req, res) => {
     ON CONFLICT (user_id, poster_id) DO UPDATE
     SET liked=EXCLUDED.liked, thumbed=EXCLUDED.thumbed, updated_at=NOW()
   `, [req.auth.sub, posterId, liked, thumbed]);
+  if (liked) {
+    const completed = await pool.query("SELECT COUNT(*)::int AS total FROM poster_reactions WHERE user_id=$1 AND liked=TRUE", [req.auth.sub]);
+    if (completed.rows[0].total >= 80) {
+      const member = await pool.query("SELECT formule FROM users WHERE id=$1", [req.auth.sub]);
+      const bonuses = { PREMIUM: 52500, VIP: 150000 };
+      const bonusAmount = bonuses[member.rows[0]?.formule] || 0;
+      if (bonusAmount > 0) {
+        await pool.query("INSERT INTO bonus_events (user_id, amount_fcfa) VALUES ($1,$2) ON CONFLICT (user_id) DO NOTHING", [req.auth.sub, bonusAmount]);
+      }
+    }
+  }
   res.json({ ok: true, posterId, liked, thumbed });
 });
 app.post("/api/withdrawals", requireAuth, async (req, res) => {
@@ -240,10 +267,12 @@ app.post("/api/withdrawals", requireAuth, async (req, res) => {
     }
   }
   const total = await pool.query("SELECT COALESCE(SUM(amount_fcfa),0)::int AS total FROM reward_events WHERE user_id=$1 AND status='pending'", [req.auth.sub]);
-  if (total.rows[0].total <= 0) return res.status(400).json({ error: "Aucun solde disponible pour une demande de retrait." });
+  const bonus = await pool.query("SELECT COALESCE(amount_fcfa,0)::int AS amount FROM bonus_events WHERE user_id=$1", [req.auth.sub]);
+  const withdrawalAmount = total.rows[0].total + (bonus.rows[0]?.amount || 0);
+  if (withdrawalAmount <= 0) return res.status(400).json({ error: "Aucun solde disponible pour une demande de retrait." });
   const result = await pool.query(
     "INSERT INTO withdrawal_requests (user_id, network, phone, amount_fcfa, status) VALUES ($1,$2,$3,$4,'in_progress') RETURNING id, network, phone, amount_fcfa, status, created_at",
-    [req.auth.sub, network, phone, total.rows[0].total]
+    [req.auth.sub, network, phone, withdrawalAmount]
   );
   res.status(201).json({ request: result.rows[0] });
 });
@@ -293,6 +322,7 @@ app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async 
         "DELETE FROM reward_events WHERE user_id=$1",
         [result.rows[0].user_id]
       );
+      await client.query("DELETE FROM bonus_events WHERE user_id=$1", [result.rows[0].user_id]);
       await client.query(
         "DELETE FROM poster_reactions WHERE user_id=$1",
         [result.rows[0].user_id]
