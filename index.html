@@ -208,11 +208,10 @@ async function saveReaction(p,k,on){const st=reactionsParAffiche[p]||{liked:fals
 function bindReaction(p,k,b){boutonsReaction[p]=boutonsReaction[p]||[];boutonsReaction[p].push({kind:k,button:b});syncReaction(p);b.onclick=()=>saveReaction(p,k,!((reactionsParAffiche[p]||{})[k]));}
 
 function afficherEspaceMembre(user){
-  const counts={STANDARD:20,PREMIUM:25,VIP:30};
+  const counts={STANDARD:80,PREMIUM:80,VIP:80};
   const plan=String(user.formule||"STANDARD").toUpperCase();
   const count=counts[plan]||20;
-  const totals={STANDARD:75000,PREMIUM:200000,VIP:585000};
-  const amountPerPhoto=Math.floor((totals[plan]||75000)/count);
+  const totals={STANDARD:250000,PREMIUM:525000,VIP:1000000};
   reactionsParAffiche={};boutonsReaction={};
   api('/api/reactions').then(data=>{(data.reactions||[]).forEach(r=>{reactionsParAffiche[r.poster_id]={liked:r.liked,thumbed:r.thumbed};syncReaction(r.poster_id);});}).catch(()=>{});
   const balanceElement=document.getElementById("member-balance");
@@ -251,7 +250,7 @@ function afficherEspaceMembre(user){
     visual.append(small,heading);
     visual.onclick=()=>ouvrirDetails(movie,i);
     const caption=document.createElement("div");caption.className="photo-caption";caption.textContent=movie.title;
-    const photoPrice=document.createElement("div");photoPrice.className="photo-price";photoPrice.textContent=amountPerPhoto.toLocaleString("fr-FR")+" FCFA par photo";photoPrice.style.cssText="padding:4px 8px 8px;color:#fbbf24;font-size:12px;font-weight:800";
+    const photoPrice=document.createElement("div");photoPrice.className="photo-price";const amountPerPhoto=Math.floor((totals[plan]||250000)/count)+((plan==="PREMIUM"&&i%2===1)?1:0);photoPrice.textContent=amountPerPhoto.toLocaleString("fr-FR")+" FCFA par photo";photoPrice.style.cssText="padding:4px 8px 8px;color:#fbbf24;font-size:12px;font-weight:800";
     const actions=document.createElement("div");actions.className="photo-actions";
     const like=document.createElement('button');like.type='button';bindReaction(i,'liked',like);
     const recommend=document.createElement('button');recommend.type='button';bindReaction(i,'thumbed',recommend);
