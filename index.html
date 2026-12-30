@@ -85,7 +85,7 @@
         </div>
       </div>
       <p class="member-note">Les visuels et éventuelles récompenses ne seront affichés qu'après leur ajout et la validation de leur financement. Aucun gain n'est garanti.</p>
-      <button class="btn btn-green" type="button" onclick="demanderRetrait()">RETIRER</button>
+      <button id="member-withdraw-open" class="btn btn-green" type="button" onclick="ouvrirPageRetrait()">RETIRER</button>
       <button class="btn btn-logout" type="button" onclick="seDeconnecter()">Se déconnecter</button>
     </div>
 <div id="view-retrait" class="hidden">
@@ -256,17 +256,18 @@ function ouvrirDetails(movie,posterId){
 function fermerDetails(){document.getElementById("poster-detail").classList.add("hidden");}
 
 function retourMembre(){afficherVue("view-membre");}
-function demanderRetrait(){
+function ouvrirPageRetrait(){
   const page=document.getElementById("view-retrait");
-  if(!page){alert("La page de retrait est introuvable. Rechargez le site.");return;}
-  ["view-offres","view-inscription","view-connexion","view-attente","view-membre","view-retrait","view-leader"].forEach(id=>{
-    const view=document.getElementById(id);
-    if(view)view.classList.add("hidden");
-  });
+  if(!page){alert("La page de retrait est introuvable.");return;}
+  document.querySelectorAll("main.wrap > div[id^='view-']").forEach(view=>view.classList.add("hidden"));
   page.classList.remove("hidden");
-  window.scrollTo({top:0,behavior:"instant"});
-  actualiserRetrait();
+  page.style.display="block";
+  window.scrollTo(0,0);
+  actualiserRetrait().catch(()=>{});
 }
+function demanderRetrait(){ouvrirPageRetrait();}
+window.ouvrirPageRetrait=ouvrirPageRetrait;
+window.demanderRetrait=demanderRetrait;
 let retraitActuel=null;
 function afficherStatutRetrait(request){
   retraitActuel=request;
