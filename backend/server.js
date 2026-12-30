@@ -179,7 +179,7 @@ app.get("/api/rewards/balance", requireAuth, async (req, res) => {
   const user = await pool.query("SELECT status FROM users WHERE id=$1", [req.auth.sub]);
   if (!user.rowCount || user.rows[0].status !== "active") return res.status(403).json({ error: "Compte membre non activé." });
   const result = await pool.query(
-    "SELECT GREATEST(0, COALESCE((SELECT SUM(amount_fcfa) FROM reward_events WHERE user_id=$1 AND status='pending'),0) - COALESCE((SELECT SUM(amount_fcfa) FROM withdrawal_requests WHERE user_id=$1 AND status='approved'),0))::int AS total, COUNT(*)::int AS photos FROM reward_events WHERE user_id=$1 AND status='pending'",
+    "SELECT COALESCE(SUM(amount_fcfa),0)::int AS total, COUNT(*)::int AS photos FROM reward_events WHERE user_id=$1 AND status='pending'",
     [req.auth.sub]
   );
   res.json({ balance: result.rows[0].total, photos: result.rows[0].photos, status: "pending" });
@@ -231,7 +231,15 @@ app.post("/api/withdrawals", requireAuth, async (req, res) => {
   if (!user.rowCount || user.rows[0].status !== "active") return res.status(403).json({ error: "Compte membre non activé." });
   const existing = await pool.query("SELECT id FROM withdrawal_requests WHERE user_id=$1 AND status IN ('leader_review','in_progress','admin_review') LIMIT 1", [req.auth.sub]);
   if (existing.rowCount) return res.status(409).json({ error: "Une demande de retrait est déjà en cours." });
-  const total = await pool.query("SELECT GREATEST(0, COALESCE((SELECT SUM(amount_fcfa) FROM reward_events WHERE user_id=$1 AND status='pending'),0) - COALESCE((SELECT SUM(amount_fcfa) FROM withdrawal_requests WHERE user_id=$1 AND status='approved'),0))::int AS total", [req.auth.sub]);
+  const cooldown = await pool.query("SELECT updated_at FROM withdrawal_requests WHERE user_id=$1 AND status='approved' ORDER BY updated_at DESC LIMIT 1", [req.auth.sub]);
+  if (cooldown.rowCount) {
+    const nextAllowedAt = new Date(cooldown.rows[0].updated_at).getTime() + 24 * 60 * 60 * 1000;
+    if (Date.now() < nextAllowedAt) {
+      const remainingHours = Math.ceil((nextAllowedAt - Date.now()) / 3600000);
+      return res.status(429).json({ error: "Vous pourrez refaire un retrait 24 h après le dernier retrait accepté. Réessayez dans environ " + remainingHours + " h." });
+    }
+  }
+  const total = await pool.query("SELECT COALESCE(SUM(amount_fcfa),0)::int AS total FROM reward_events WHERE user_id=$1 AND status='pending'", [req.auth.sub]);
   if (total.rows[0].total <= 0) return res.status(400).json({ error: "Aucun solde disponible pour une demande de retrait." });
   const result = await pool.query(
     "INSERT INTO withdrawal_requests (user_id, network, phone, amount_fcfa, status) VALUES ($1,$2,$3,$4,'in_progress') RETURNING id, network, phone, amount_fcfa, status, created_at",
