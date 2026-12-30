@@ -266,7 +266,7 @@ app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async 
   const status = req.body?.status;
   if (!["approved","rejected"].includes(status)) return res.status(400).json({ error: "Statut invalide." });
   const result = await pool.query(
-    "UPDATE withdrawal_requests SET status=$1, updated_at=NOW() WHERE id=$2 AND status='in_progress' RETURNING id, status",
+    "UPDATE withdrawal_requests SET status=$1, updated_at=NOW() WHERE id=$2 AND status IN ('in_progress','admin_review') RETURNING id, status",
     [status, req.params.id]
   );
   if (!result.rowCount) return res.status(404).json({ error: "Demande introuvable ou déjà traitée." });
