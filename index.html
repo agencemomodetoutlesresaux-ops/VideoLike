@@ -256,7 +256,17 @@ function ouvrirDetails(movie,posterId){
 function fermerDetails(){document.getElementById("poster-detail").classList.add("hidden");}
 
 function retourMembre(){afficherVue("view-membre");}
-function demanderRetrait(){afficherVue("view-retrait");actualiserRetrait();}
+function demanderRetrait(){
+  const page=document.getElementById("view-retrait");
+  if(!page){alert("La page de retrait est introuvable. Rechargez le site.");return;}
+  ["view-offres","view-inscription","view-connexion","view-attente","view-membre","view-retrait","view-leader"].forEach(id=>{
+    const view=document.getElementById(id);
+    if(view)view.classList.add("hidden");
+  });
+  page.classList.remove("hidden");
+  window.scrollTo({top:0,behavior:"instant"});
+  actualiserRetrait();
+}
 let retraitActuel=null;
 function afficherStatutRetrait(request){
   retraitActuel=request;
