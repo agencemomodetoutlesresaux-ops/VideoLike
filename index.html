@@ -79,6 +79,7 @@
         <div id="member-name"></div>
         <div style="margin-top:16px;font-size:13px;opacity:.8">SOLDE</div>
         <div class="member-balance" id="member-balance">0 FCFA</div>
+        <div id="member-bonus" style="margin-top:6px;font-size:13px;color:#fbbf24;font-weight:700"></div>
         
       </div>
       <section class="tv-welcome">
@@ -218,6 +219,7 @@ function afficherEspaceMembre(user){
   const showBalance=amount=>{balanceElement.textContent=Number(amount||0).toLocaleString("fr-FR")+" FCFA";};
   const loadRewardBalance=async()=>{try{const data=await api("/api/rewards/balance");showBalance(data.balance);}catch(e){showBalance(0);}};
   loadRewardBalance();
+  const bonusLabel=document.getElementById("member-bonus");if(bonusLabel)bonusLabel.textContent=plan==="PREMIUM"?"Bonus Premium : +10 % après les 80 Likes":plan==="VIP"?"Bonus VIP : +15 % après les 80 Likes":"";
   document.getElementById("member-title").textContent="Formule "+plan;
   document.getElementById("member-name").textContent=(user.prenom||"")+" "+(user.nom||"");
   document.getElementById("member-description").textContent="";
