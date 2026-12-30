@@ -260,10 +260,7 @@ function retourMembre(){afficherVue("view-membre");}
 function ouvrirPageRetrait(){
   const page=document.getElementById("view-retrait");
   if(!page){alert("La page de retrait est introuvable.");return;}
-  document.querySelectorAll("main.wrap > div[id^='view-']").forEach(view=>view.classList.add("hidden"));
-  page.classList.remove("hidden");
-  page.style.display="block";
-  window.scrollTo(0,0);
+  afficherVue("view-retrait");
   actualiserRetrait().catch(()=>{});
 }
 function demanderRetrait(){ouvrirPageRetrait();}
@@ -272,13 +269,23 @@ window.demanderRetrait=demanderRetrait;
 let retraitActuel=null;
 let retourPhotosApresRetrait=false;
 function afficherStatutRetrait(request){
+  const ancienStatut=retraitActuel?.status;
   retraitActuel=request;
   const box=document.getElementById("withdraw-status");
-  if(!request){retraitActuel=null;box.textContent="";box.classList.add("hidden");const form=document.getElementById("withdraw-form");if(form)form.classList.remove("hidden");return;}
-  const labels={leader_review:"",in_progress:"Retrait en cours…",admin_review:"Retrait en cours…",approved:"Retrait effectué",rejected:"Retrait refusé."};
+  const form=document.getElementById("withdraw-form");
+  if(!request){retraitActuel=null;box.textContent="";box.classList.add("hidden");if(form)form.classList.remove("hidden");return;}
+  // Un ancien retrait déjà accepté ne doit pas réapparaître comme si une nouvelle
+  // demande venait d'être faite quand le membre ouvre simplement les champs.
+  if(request.status==="approved" && !["in_progress","admin_review"].includes(ancienStatut)){
+    box.textContent="";box.classList.add("hidden");
+    if(form)form.classList.remove("hidden");
+    retourPhotosApresRetrait=false;
+    return;
+  }
+  const labels={leader_review:"Retrait en cours…",in_progress:"Retrait en cours…",admin_review:"Retrait en cours…",approved:"Retrait effectué",rejected:"Retrait refusé."};
   box.textContent=labels[request.status]||"";box.classList.toggle("hidden",!labels[request.status]);
   box.style.background="#111827";box.style.color="#ffffff";box.style.borderColor="#111827";box.style.whiteSpace="pre-line";
-  const form=document.getElementById("withdraw-form");if(form)form.classList.toggle("hidden",!["rejected"].includes(request.status));
+  if(form)form.classList.toggle("hidden",["in_progress","admin_review","approved"].includes(request.status));
   if(request.status==="approved" && !retourPhotosApresRetrait){
     retourPhotosApresRetrait=true;
     setTimeout(async()=>{try{const me=await api("/api/me");afficherEspaceMembre(me.user);const balance=document.getElementById("member-balance");if(balance)balance.textContent="00 FCFA";}catch{afficherVue("view-membre");}},1200);
