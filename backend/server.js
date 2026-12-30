@@ -265,12 +265,32 @@ app.get("/api/admin/withdrawals", requireAuth, requireAdmin, async (_req, res) =
 app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async (req, res) => {
   const status = req.body?.status;
   if (!["approved","rejected"].includes(status)) return res.status(400).json({ error: "Statut invalide." });
-  const result = await pool.query(
-    "UPDATE withdrawal_requests SET status=$1, updated_at=NOW() WHERE id=$2 AND status IN ('in_progress','admin_review') RETURNING id, status",
-    [status, req.params.id]
-  );
-  if (!result.rowCount) return res.status(404).json({ error: "Demande introuvable ou déjà traitée." });
-  res.json({ request: result.rows[0] });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      "UPDATE withdrawal_requests SET status=$1, updated_at=NOW() WHERE id=$2 AND status IN ('in_progress','admin_review') RETURNING id, user_id, status",
+      [status, req.params.id]
+    );
+    if (!result.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Demande introuvable ou déjà traitée." });
+    }
+    if (status === "approved") {
+      await client.query(
+        "UPDATE reward_events SET status='funded' WHERE user_id=$1 AND status='pending'",
+        [result.rows[0].user_id]
+      );
+    }
+    await client.query("COMMIT");
+    res.json({ request: { id: result.rows[0].id, status: result.rows[0].status } });
+  } catch (e) {
+    await client.query("ROLLBACK");
+    console.error(e);
+    res.status(500).json({ error: "Impossible de traiter cette demande." });
+  } finally {
+    client.release();
+  }
 });
 app.get("/api/admin/users", requireAuth, requireAdmin, async (_req, res) => {
   const result = await pool.query("SELECT id, nom, prenom, email, pays, formule, status, created_at FROM users ORDER BY created_at DESC");
