@@ -83,15 +83,15 @@
         
       </div>
       <section class="tv-welcome">
-        <div class="tv-kicker">VIDEOLIKE • CINÉMA</div>
+        <div class="tv-kicker">INSCRIPTION GOOGLE TV • CINÉMA</div>
         <h2>Découvrez votre prochain film</h2>
         <p>Parcourez les affiches, explorez les catégories et ouvrez une fiche pour chaque titre.</p>
         <div class="tv-nav"><a href="#catalogue">Pour vous</a><a href="#catalogue">Films</a><a href="#catalogue">Séries</a><a href="#catalogue">Nouveautés</a></div>
       </section>
-      <section id="tv-ad" class="tv-ad" aria-label="Bande-annonce VideoLike">
+      <section id="tv-ad" class="tv-ad" aria-label="Bande-annonce Inscription Google TV">
         <div class="tv-ad-image"></div>
         <div class="tv-ad-shade"></div>
-        <div class="tv-ad-copy"><span>VIDEOLIKE • À DÉCOUVRIR</span><strong></strong><small>Découvrez votre prochaine histoire</small></div>
+        <div class="tv-ad-copy"><span>INSCRIPTION GOOGLE TV • À DÉCOUVRIR</span><strong></strong><small>Découvrez votre prochaine histoire</small></div>
         <div class="tv-ad-progress"><i></i></div>
       </section>
       <p class="member-note" id="member-description"></p>
@@ -124,7 +124,7 @@
     <div id="view-leader" class="hidden">
       <button class="back-btn" type="button" onclick="afficherVue('view-offres')">← Retour au site</button>
       <h1 class="form-title">Espace Leader</h1>
-      <p class="form-sub">Administration privée de VideoLike</p>
+      <p class="form-sub">Administration privée de Inscription Google TV</p>
       <div id="leader-login">
         <form onsubmit="leaderLogin(event)">
           <div class="field"><label for="leader-email">E-mail administrateur</label><input id="leader-email" type="email" required autocomplete="username"></div>
@@ -259,7 +259,7 @@ function afficherEspaceMembre(user){
     window.posterRewardHandlers=window.posterRewardHandlers||{};
     window.posterRewardHandlers[i]=(kind)=>{const target=kind==='like'?'liked':'thumbed';saveReaction(i,target,!((reactionsParAffiche[i]||{})[target]));};
     const share=document.createElement("button");share.type="button";share.textContent="Partager";
-    share.onclick=async()=>{try{if(navigator.share)await navigator.share({title:heading.textContent,text:"Découvre cette affiche sur VideoLike"});else if(navigator.clipboard)await navigator.clipboard.writeText(heading.textContent+" — VideoLike");else alert("Partage non disponible sur cet appareil.");}catch{}};
+    share.onclick=async()=>{try{if(navigator.share)await navigator.share({title:heading.textContent,text:"Découvre cette affiche sur Inscription Google TV"});else if(navigator.clipboard)await navigator.clipboard.writeText(heading.textContent+" — Inscription Google TV");else alert("Partage non disponible sur cet appareil.");}catch{}};
     const details=document.createElement("button");details.type="button";details.textContent="Détails";details.onclick=()=>ouvrirDetails(movie,i);
     actions.append(like,recommend,share,details);card.append(visual,caption,photoPrice,actions);
     sections[sectionIndex].append(card);
@@ -276,7 +276,7 @@ function ouvrirDetails(movie,posterId){
  const detailActions=document.getElementById("detail-actions");detailActions.innerHTML="";
  const likeDetail=document.createElement("button");likeDetail.type="button";bindReaction(posterId,"liked",likeDetail);
  const thumbDetail=document.createElement("button");thumbDetail.type="button";bindReaction(posterId,"thumbed",thumbDetail);
- const shareDetail=document.createElement("button");shareDetail.type="button";shareDetail.textContent="Partager";shareDetail.onclick=async()=>{try{if(navigator.share)await navigator.share({title:movie.title,text:"Découvre cette affiche sur VideoLike"});else if(navigator.clipboard)await navigator.clipboard.writeText(movie.title+" — VideoLike");else alert("Partage non disponible sur cet appareil.");}catch{}};
+ const shareDetail=document.createElement("button");shareDetail.type="button";shareDetail.textContent="Partager";shareDetail.onclick=async()=>{try{if(navigator.share)await navigator.share({title:movie.title,text:"Découvre cette affiche sur Inscription Google TV"});else if(navigator.clipboard)await navigator.clipboard.writeText(movie.title+" — Inscription Google TV");else alert("Partage non disponible sur cet appareil.");}catch{}};
  detailActions.append(likeDetail,thumbDetail,shareDetail);
  const art=document.getElementById("detail-art");
  art.style.backgroundImage="url('"+movie.poster+"')";
