@@ -15,6 +15,11 @@ const JWT_SECRET = process.env.JWT_SECRET || randomBytes(48).toString("hex");
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const SITE_ORIGIN = process.env.SITE_ORIGIN || "https://videolike.onrender.com";
+const ALLOWED_SITE_ORIGINS = new Set([
+  SITE_ORIGIN,
+  "https://videolike.onrender.com",
+  "https://inscriptiongoogletv.onrender.com"
+]);
 
 
 
@@ -27,7 +32,7 @@ app.use(helmet());
 app.use(express.json({ limit: "20kb" }));
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin === SITE_ORIGIN) {
+  if (ALLOWED_SITE_ORIGINS.has(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Credentials", "true");
