@@ -81,18 +81,18 @@ if (DATABASE_URL) {
   `);
   await pool.query("ALTER TABLE reward_events DROP CONSTRAINT IF EXISTS reward_events_poster_id_check");
   await pool.query("ALTER TABLE reward_events ADD CONSTRAINT reward_events_poster_id_check CHECK (poster_id BETWEEN 1 AND 80)");
-  await pool.query("ALTER TABLE poster_reactions DROP CONSTRAINT IF EXISTS poster_reactions_poster_id_check");
-  await pool.query("ALTER TABLE poster_reactions ADD CONSTRAINT poster_reactions_poster_id_check CHECK (poster_id BETWEEN 1 AND 80)");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS poster_reactions (
       user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      poster_id INTEGER NOT NULL CHECK (poster_id BETWEEN 1 AND 30),
+      poster_id INTEGER NOT NULL CHECK (poster_id BETWEEN 1 AND 80),
       liked BOOLEAN NOT NULL DEFAULT FALSE,
       thumbed BOOLEAN NOT NULL DEFAULT FALSE,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       PRIMARY KEY (user_id, poster_id)
     )
   `);
+  await pool.query("ALTER TABLE poster_reactions DROP CONSTRAINT IF EXISTS poster_reactions_poster_id_check");
+  await pool.query("ALTER TABLE poster_reactions ADD CONSTRAINT poster_reactions_poster_id_check CHECK (poster_id BETWEEN 1 AND 80)");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS withdrawal_requests (
       id BIGSERIAL PRIMARY KEY,
@@ -229,7 +229,7 @@ app.put("/api/reactions/:posterId", requireAuth, async (req, res) => {
   const posterId = Number(req.params.posterId);
   const liked = req.body?.liked === true;
   const thumbed = req.body?.thumbed === true;
-  if (!Number.isInteger(posterId) || posterId < 1 || posterId > 30) return res.status(400).json({ error: "Affiche invalide." });
+  if (!Number.isInteger(posterId) || posterId < 1 || posterId > 80) return res.status(400).json({ error: "Affiche invalide." });
   await pool.query(`
     INSERT INTO poster_reactions (user_id, poster_id, liked, thumbed)
     VALUES ($1,$2,$3,$4)
