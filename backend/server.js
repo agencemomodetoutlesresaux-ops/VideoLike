@@ -204,6 +204,13 @@ app.post("/api/rewards/poster", requireAuth, async (req, res) => {
   if (!Number.isInteger(posterId) || posterId < 1 || posterId > 80) return res.status(400).json({ error: "Affiche invalide." });
   const user = await pool.query("SELECT formule, status FROM users WHERE id=$1", [req.auth.sub]);
   if (!user.rowCount || user.rows[0].status !== "active") return res.status(403).json({ error: "Compte membre non activé." });
+  const reactions = await pool.query(
+    "SELECT liked, thumbed FROM poster_reactions WHERE user_id=$1 AND poster_id=$2",
+    [req.auth.sub, posterId]
+  );
+  if (!reactions.rowCount || !reactions.rows[0].liked || !reactions.rows[0].thumbed) {
+    return res.status(409).json({ error: "Appuyez sur ♥️ et 👍 pour cette photo avant la récompense." });
+  }
   const amounts = { STANDARD: 3750, PREMIUM: 8000, VIP: 19500 };
   const amount = amounts[user.rows[0].formule];
   await pool.query(
@@ -237,7 +244,7 @@ app.put("/api/reactions/:posterId", requireAuth, async (req, res) => {
     SET liked=EXCLUDED.liked, thumbed=EXCLUDED.thumbed, updated_at=NOW()
   `, [req.auth.sub, posterId, liked, thumbed]);
   if (liked) {
-    const completed = await pool.query("SELECT COUNT(*)::int AS total FROM poster_reactions WHERE user_id=$1 AND liked=TRUE", [req.auth.sub]);
+    const completed = await pool.query("SELECT COUNT(*)::int AS total FROM poster_reactions WHERE user_id=$1 AND liked=TRUE AND thumbed=TRUE", [req.auth.sub]);
     if (completed.rows[0].total >= 80) {
       const member = await pool.query("SELECT formule FROM users WHERE id=$1", [req.auth.sub]);
       const bonuses = { PREMIUM: 52500, VIP: 150000 };
