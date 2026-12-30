@@ -18,6 +18,16 @@
     .tv-kicker{font-size:10px;letter-spacing:2px;color:#cbd5e1;font-weight:800}
     .tv-nav{display:flex;gap:8px;flex-wrap:wrap}
     .tv-nav a{color:#fff;text-decoration:none;background:#ffffff20;border:1px solid #ffffff30;border-radius:20px;padding:7px 12px;font-size:12px}
+    .tv-ad{height:205px;position:relative;overflow:hidden;border-radius:16px;margin:14px 0 22px;background:#05070b;color:#fff;isolation:isolate}
+    .tv-ad-image{position:absolute;inset:0;background-size:cover;background-position:center 30%;opacity:1;transform:scale(1.04);transition:opacity .28s ease,transform 1s ease}
+    .tv-ad-image.changing{opacity:.15;transform:scale(1.1)}
+    .tv-ad-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(2,6,23,.94),rgba(2,6,23,.12)),linear-gradient(0deg,rgba(0,0,0,.5),transparent 65%);z-index:1}
+    .tv-ad-copy{position:absolute;z-index:2;left:16px;right:14px;bottom:28px;display:flex;flex-direction:column;gap:7px;text-shadow:0 2px 8px #000}
+    .tv-ad-copy span{font-size:9px;letter-spacing:2px;font-weight:900;color:#fbbf24}
+    .tv-ad-copy strong{font-size:22px;line-height:1.1;max-width:85%}
+    .tv-ad-copy small{font-size:11px;color:#e2e8f0}
+    .tv-ad-progress{position:absolute;z-index:3;bottom:0;left:0;right:0;height:3px;background:#ffffff55}
+    .tv-ad-progress i{display:block;width:0;height:100%;background:#f59e0b}
     .catalogue-section{margin:20px 0}
     .catalogue-title{font-size:18px;font-weight:800;color:#f8fafc;margin:0 0 10px}
     .catalogue-row{display:flex;overflow-x:auto;gap:12px;margin:0 -14px;padding:2px 14px 12px;scroll-snap-type:x mandatory}
@@ -73,6 +83,12 @@
         <h2>Découvrez votre prochain film</h2>
         <p>Parcourez les affiches, explorez les catégories et ouvrez une fiche pour chaque titre.</p>
         <div class="tv-nav"><a href="#catalogue">Pour vous</a><a href="#catalogue">Films</a><a href="#catalogue">Séries</a><a href="#catalogue">Nouveautés</a></div>
+      </section>
+      <section id="tv-ad" class="tv-ad" aria-label="Bande-annonce VideoLike">
+        <div class="tv-ad-image"></div>
+        <div class="tv-ad-shade"></div>
+        <div class="tv-ad-copy"><span>VIDEOLIKE • À DÉCOUVRIR</span><strong></strong><small>Découvrez votre prochaine histoire</small></div>
+        <div class="tv-ad-progress"><i></i></div>
       </section>
       <p class="member-note" id="member-description"></p>
       <div id="catalogue" class="catalogue"></div>
@@ -161,6 +177,29 @@ function afficherCompteEnAttente(user){
   afficherVue("view-attente");
 }
 let catalogueFilms=[];
+let tvAdTimer=null;
+function lancerBandeAnnonce(){
+  const ad=document.getElementById("tv-ad");
+  if(!ad || !catalogueFilms.length)return;
+  if(tvAdTimer)clearInterval(tvAdTimer);
+  const image=ad.querySelector(".tv-ad-image"),title=ad.querySelector(".tv-ad-copy strong"),progress=ad.querySelector(".tv-ad-progress i");
+  const films=catalogueFilms.slice(0,5);
+  let index=0;
+  const afficher=()=>{
+    const film=films[index];
+    image.classList.add("changing");
+    setTimeout(()=>{
+      image.style.backgroundImage="linear-gradient(0deg,rgba(0,0,0,.18),rgba(0,0,0,.08)),url('"+film.backdrop+"')";
+      title.textContent=film.title;
+      image.classList.remove("changing");
+    },180);
+    progress.style.width=((index+1)/films.length*100)+"%";
+    index++;
+    if(index>=films.length){clearInterval(tvAdTimer);tvAdTimer=null;}
+  };
+  afficher();
+  tvAdTimer=setInterval(afficher,1000);
+}
 let reactionsParAffiche={}; let boutonsReaction={};
 function syncReaction(p){const st=reactionsParAffiche[p]||{liked:false,thumbed:false};(boutonsReaction[p]||[]).forEach(x=>{const on=!!st[x.kind];x.button.classList.toggle('selected',on);x.button.textContent=x.kind==='liked'?(on?'♥️ Aimé':'♡ J aime'):(on?'👍 Aimé':'👍');});}
 async function saveReaction(p,k,on){const st=reactionsParAffiche[p]||{liked:false,thumbed:false};st[k]=on;reactionsParAffiche[p]=st;syncReaction(p);try{await api('/api/reactions/'+p,{method:'PUT',body:JSON.stringify({liked:st.liked,thumbed:st.thumbed})});if(on){const reward=await api('/api/rewards/poster',{method:'POST',body:JSON.stringify({posterId:p})});const balance=document.getElementById('member-balance');if(balance)balance.textContent=Number(reward.balance||0).toLocaleString('fr-FR')+' FCFA';}}catch(e){st[k]=!on;syncReaction(p);alert(e.message);}}
@@ -222,6 +261,7 @@ function afficherEspaceMembre(user){
     const sectionIndex=Math.min(2,Math.floor((i-1)/(count/3)));sections[sectionIndex].append(card);
   }
   afficherVue("view-membre");
+  lancerBandeAnnonce();
 }
 
 function ouvrirDetails(movie,posterId){
