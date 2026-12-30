@@ -37,6 +37,9 @@
     .catalogue-row .photo-placeholder small,.catalogue-row .photo-placeholder strong{position:relative;z-index:1}
     .catalogue-row .photo-placeholder small{font-size:8px;letter-spacing:1px}
     .catalogue-row .photo-placeholder strong{font-size:16px}
+    .catalogue-row .photo-placeholder.video-30s{animation:posterVideo30s 30s ease-in-out infinite alternate;transform-origin:center center;will-change:transform,filter}
+    @keyframes posterVideo30s{0%{transform:scale(1);filter:brightness(.96)}50%{transform:scale(1.08);filter:brightness(1.08)}100%{transform:scale(1.14);filter:brightness(1)}}
+    @media(prefers-reduced-motion:reduce){.catalogue-row .photo-placeholder.video-30s{animation:none}}
     .catalogue-row .photo-caption{color:#e5e7eb;font-size:11px;line-height:1.4;min-height:52px}
     .catalogue-row .photo-actions{background:#151b28;padding:7px;gap:4px;flex-wrap:wrap}
     .catalogue-row .photo-actions button{background:#242d3d;color:#f8fafc;border-color:#354157;font-size:10px}
@@ -238,7 +241,8 @@ function afficherEspaceMembre(user){
   for(let i=1;i<=count;i++){
     const card=document.createElement("article");card.className="photo-card";
     const movie=catalog[(i-1)%catalog.length];
-    const visual=document.createElement("div");visual.className="photo-placeholder";
+    const sectionIndex=Math.min(2,Math.floor((i-1)/(count/3)));
+    const visual=document.createElement("div");visual.className="photo-placeholder"+(sectionIndex===0?" video-30s":"");
     visual.style.cursor="pointer";
     visual.style.backgroundImage="linear-gradient(0deg,rgba(0,0,0,.88),rgba(0,0,0,.02) 62%),url('"+movie.poster+"')";
     visual.style.backgroundSize="cover";visual.style.backgroundPosition="center top";
@@ -257,7 +261,7 @@ function afficherEspaceMembre(user){
     share.onclick=async()=>{try{if(navigator.share)await navigator.share({title:heading.textContent,text:"Découvre cette affiche sur VideoLike"});else if(navigator.clipboard)await navigator.clipboard.writeText(heading.textContent+" — VideoLike");else alert("Partage non disponible sur cet appareil.");}catch{}};
     const details=document.createElement("button");details.type="button";details.textContent="Détails";details.onclick=()=>ouvrirDetails(movie,i);
     actions.append(like,recommend,share,details);card.append(visual,caption,photoPrice,actions);
-    const sectionIndex=Math.min(2,Math.floor((i-1)/(count/3)));sections[sectionIndex].append(card);
+    sections[sectionIndex].append(card);
   }
   afficherVue("view-membre");
   lancerBandeAnnonce();
