@@ -251,8 +251,9 @@ app.get("/api/withdrawals/me", requireAuth, async (req, res) => {
   if (req.auth.role !== "member") return res.status(403).json({ error: "Espace membre uniquement." });
   const result = await pool.query("SELECT id, network, phone, amount_fcfa, status, created_at, updated_at FROM withdrawal_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [req.auth.sub]);
   const request = result.rows[0] || null;
-  // Après les 24 h, ne plus renvoyer le dernier retrait accepté comme s'il bloquait le formulaire.
-  if (request?.status === "approved" && new Date(request.updated_at).getTime() + 24 * 60 * 60 * 1000 <= Date.now()) {
+  // Un retrait accepté ne doit plus réapparaître comme message actif après actualisation.
+  // Le délai de 24 h reste vérifié lors de la création d'une nouvelle demande.
+  if (request?.status === "approved") {
     return res.json({ request: null });
   }
   res.json({ request });
