@@ -37,8 +37,8 @@
     .catalogue-row .photo-placeholder small,.catalogue-row .photo-placeholder strong{position:relative;z-index:1}
     .catalogue-row .photo-placeholder small{font-size:8px;letter-spacing:1px}
     .catalogue-row .photo-placeholder strong{font-size:16px}
-    .catalogue-row .photo-placeholder.video-30s{animation:posterVideo30s 30s ease-in-out infinite alternate;transform-origin:center center;will-change:transform,filter}
-    @keyframes posterVideo30s{0%{transform:scale(1);filter:brightness(.96)}50%{transform:scale(1.08);filter:brightness(1.08)}100%{transform:scale(1.14);filter:brightness(1)}}
+    .catalogue-row .photo-placeholder.video-30s{animation:posterVideo30s 15s ease-in-out infinite alternate;transform-origin:center center;will-change:transform,filter}
+    @keyframes posterVideo30s{0%{transform:scale(1) translateX(0);filter:brightness(.96)}50%{transform:scale(1.08) translateX(-1%);filter:brightness(1.08)}100%{transform:scale(1.14) translateX(1%);filter:brightness(1)}}
     @media(prefers-reduced-motion:reduce){.catalogue-row .photo-placeholder.video-30s{animation:none}}
     .catalogue-row .photo-caption{color:#e5e7eb;font-size:11px;line-height:1.4;min-height:52px}
     .catalogue-row .photo-actions{background:#151b28;padding:7px;gap:4px;flex-wrap:wrap}
