@@ -274,7 +274,7 @@ let retourPhotosApresRetrait=false;
 function afficherStatutRetrait(request){
   retraitActuel=request;
   const box=document.getElementById("withdraw-status");
-  if(!request){box.classList.add("hidden");const form=document.getElementById("withdraw-form");if(form)form.classList.remove("hidden");return;}
+  if(!request){retraitActuel=null;box.textContent="";box.classList.add("hidden");const form=document.getElementById("withdraw-form");if(form)form.classList.remove("hidden");return;}
   const labels={leader_review:"",in_progress:"Retrait en cours…",admin_review:"Retrait en cours…",approved:"Retrait effectué",rejected:"Retrait refusé."};
   box.textContent=labels[request.status]||"";box.classList.toggle("hidden",!labels[request.status]);
   box.style.background="#111827";box.style.color="#ffffff";box.style.borderColor="#111827";box.style.whiteSpace="pre-line";
@@ -327,7 +327,7 @@ async function connecterCompte(event){
   try {await api("/api/login",{method:"POST",body:JSON.stringify({email:document.getElementById("login-email").value,password:document.getElementById("login-password").value})});const data=await api("/api/me");await ouvrirEspaceApresConnexion(data.user);}
   catch(e){err.textContent=e.message;err.classList.remove("hidden");}
 }
-async function seDeconnecter(){try{await api("/api/logout",{method:"POST"});}catch{}afficherVue("view-offres");}
+async function seDeconnecter(){try{await api("/api/logout",{method:"POST"});}catch{}retraitActuel=null;retourPhotosApresRetrait=false;const box=document.getElementById("withdraw-status");if(box){box.textContent="";box.classList.add("hidden");}afficherVue("view-offres");}
 function ouvrirLeader(){document.getElementById("leader-login").classList.remove("hidden");document.getElementById("leader-dashboard").classList.add("hidden");document.getElementById("leader-error").classList.add("hidden");afficherVue("view-leader");}
 async function leaderLogin(event){
  event.preventDefault();const err=document.getElementById("leader-error");err.classList.add("hidden");
