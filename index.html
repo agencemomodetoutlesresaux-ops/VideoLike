@@ -274,7 +274,7 @@ let retourPhotosApresRetrait=false;
 function afficherStatutRetrait(request){
   retraitActuel=request;
   const box=document.getElementById("withdraw-status");
-  if(!request){box.classList.add("hidden");return;}
+  if(!request){box.classList.add("hidden");const form=document.getElementById("withdraw-form");if(form)form.classList.remove("hidden");return;}
   const labels={leader_review:"",in_progress:"Retrait en cours…",admin_review:"Retrait en cours…",approved:"Retrait effectué",rejected:"Retrait refusé."};
   box.textContent=labels[request.status]||"";box.classList.toggle("hidden",!labels[request.status]);
   box.style.background="#111827";box.style.color="#ffffff";box.style.borderColor="#111827";box.style.whiteSpace="pre-line";
