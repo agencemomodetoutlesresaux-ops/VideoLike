@@ -269,6 +269,7 @@ function demanderRetrait(){ouvrirPageRetrait();}
 window.ouvrirPageRetrait=ouvrirPageRetrait;
 window.demanderRetrait=demanderRetrait;
 let retraitActuel=null;
+let retourPhotosApresRetrait=false;
 function afficherStatutRetrait(request){
   retraitActuel=request;
   const box=document.getElementById("withdraw-status");
@@ -277,6 +278,10 @@ function afficherStatutRetrait(request){
   box.textContent=labels[request.status]||"";box.classList.toggle("hidden",!labels[request.status]);
   box.style.background="#111827";box.style.color="#ffffff";box.style.borderColor="#111827";box.style.whiteSpace="pre-line";
   const form=document.getElementById("withdraw-form");if(form)form.classList.toggle("hidden",!["rejected"].includes(request.status));
+  if(request.status==="approved" && !retourPhotosApresRetrait){
+    retourPhotosApresRetrait=true;
+    setTimeout(async()=>{try{const me=await api("/api/me");afficherEspaceMembre(me.user);const balance=document.getElementById("member-balance");if(balance)balance.textContent="00 FCFA";}catch{afficherVue("view-membre");}},1200);
+  } else if(request.status!=="approved"){retourPhotosApresRetrait=false;}
 }
 async function actualiserRetrait(){
   try{const data=await api("/api/withdrawals/me");afficherStatutRetrait(data.request);}
@@ -301,9 +306,24 @@ async function validerCompte(event){
   try { const data=await api("/api/signup",{method:"POST",body:JSON.stringify(body)});afficherCompteEnAttente(data.user); }
   catch(e){err.textContent=e.message;err.classList.remove("hidden");}
 }
+async function ouvrirEspaceApresConnexion(user){
+  if(user.status!=="active"){afficherCompteEnAttente(user);return;}
+  try{
+    const data=await api("/api/withdrawals/me");
+    const request=data.request;
+    if(request && ["in_progress","admin_review","leader_review"].includes(request.status)){
+      afficherEspaceMembre(user);
+      ouvrirPageRetrait();
+      afficherStatutRetrait(request);
+      document.getElementById("withdraw-form").classList.add("hidden");
+      return;
+    }
+  }catch{}
+  afficherEspaceMembre(user);
+}
 async function connecterCompte(event){
   event.preventDefault();const err=document.getElementById("login-error");err.classList.add("hidden");
-  try {await api("/api/login",{method:"POST",body:JSON.stringify({email:document.getElementById("login-email").value,password:document.getElementById("login-password").value})});const data=await api("/api/me");afficherCompteEnAttente(data.user);}
+  try {await api("/api/login",{method:"POST",body:JSON.stringify({email:document.getElementById("login-email").value,password:document.getElementById("login-password").value})});const data=await api("/api/me");await ouvrirEspaceApresConnexion(data.user);}
   catch(e){err.textContent=e.message;err.classList.remove("hidden");}
 }
 async function seDeconnecter(){try{await api("/api/logout",{method:"POST"});}catch{}afficherVue("view-offres");}
@@ -345,7 +365,7 @@ async function changerStatutRetrait(id,status){
 async function changerStatut(id,status){try{await api("/api/admin/users/"+id+"/status",{method:"PATCH",body:JSON.stringify({status})});await chargerMembres();}catch(e){alert(e.message);}}
 async function leaderLogout(){await seDeconnecter();ouvrirLeader();}
 async function init(){
- try{const data=await api("/api/me");if(data.role==="admin"){ouvrirLeader();document.getElementById("leader-login").classList.add("hidden");document.getElementById("leader-dashboard").classList.remove("hidden");chargerMembres();chargerRetraits();}else afficherCompteEnAttente(data.user);}catch{}
+ try{const data=await api("/api/me");if(data.role==="admin"){ouvrirLeader();document.getElementById("leader-login").classList.add("hidden");document.getElementById("leader-dashboard").classList.remove("hidden");chargerMembres();chargerRetraits();}else await ouvrirEspaceApresConnexion(data.user);}catch{}
 }
 init();
 setInterval(async()=>{
