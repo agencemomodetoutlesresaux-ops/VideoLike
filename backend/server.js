@@ -251,11 +251,9 @@ app.get("/api/withdrawals/me", requireAuth, async (req, res) => {
   if (req.auth.role !== "member") return res.status(403).json({ error: "Espace membre uniquement." });
   const result = await pool.query("SELECT id, network, phone, amount_fcfa, status, created_at, updated_at FROM withdrawal_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [req.auth.sub]);
   const request = result.rows[0] || null;
-  // Un retrait accepté ne doit plus réapparaître comme message actif après actualisation.
-  // Le délai de 24 h reste vérifié lors de la création d'une nouvelle demande.
-  if (request?.status === "approved") {
-    return res.json({ request: null });
-  }
+  // Retourner aussi le statut approved pour que la page de retrait puisse afficher
+  // "Retrait effectué" juste après validation. À la reconnexion, le frontend
+  // n'ouvre la page de retrait que pour les statuts encore en attente.
   res.json({ request });
 });
 app.post("/api/withdrawals/:id/submit", requireAuth, async (req, res) => {
