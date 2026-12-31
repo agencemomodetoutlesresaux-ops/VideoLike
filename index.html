@@ -102,10 +102,6 @@
       <p class="member-note" id="member-description"></p>
       <div id="catalogue" class="catalogue"></div>
       <div style="font-size:10px;opacity:.65;text-align:center;padding:12px">Affiches et images référencées via TMDB. Ce produit utilise les images TMDB sans être approuvé ni certifié par TMDB.</div>
-      <section id="member-withdrawal-history" class="hidden" style="margin:14px 0;padding:16px;border:1px solid #334155;border-radius:14px;background:#111827;color:#f8fafc">
-        <h2 style="margin:0 0 12px;color:#f8fafc">Historique de mes retraits</h2>
-        <div id="member-withdrawal-list" class="member-note">Chargement...</div>
-      </section>
       <div id="poster-detail" class="poster-detail hidden" role="dialog" aria-modal="true">
         <div class="poster-detail-panel">
           <button class="poster-close" type="button" onclick="fermerDetails()">✕</button>
@@ -118,6 +114,14 @@
         <button id="member-withdraw-open" class="member-action-case member-withdraw-case" type="button" onclick="demanderRetrait()">Retirer</button>
         <button class="member-action-case member-history-case" type="button" onclick="chargerHistoriqueRetraits()">Historique de retrait</button>
       </div>
+    </div>
+    <div id="view-historique-retraits" class="hidden">
+      <button class="back-btn" type="button" onclick="afficherVue('view-membre')">← Retour à mon espace</button>
+      <h1 class="form-title">Historique de mes retraits</h1>
+      <p class="form-sub">Retrouvez ici les montants, dates et statuts de vos demandes de retrait.</p>
+      <section style="margin:14px 0;padding:16px;border:1px solid #334155;border-radius:14px;background:#111827;color:#f8fafc">
+        <div id="member-withdrawal-list" class="member-note">Chargement...</div>
+      </section>
     </div>
 <div id="view-retrait" class="hidden">
       <button class="back-btn" type="button" onclick="retourMembre()">← Retour à mon espace</button>
@@ -169,7 +173,7 @@ async function api(path, options={}) {
   return data;
 }
 function afficherVue(id) {
-  ["view-offres","view-inscription","view-connexion","view-attente","view-membre","view-retrait","view-leader"].forEach(v=>document.getElementById(v)?.classList.add("hidden"));
+  ["view-offres","view-inscription","view-connexion","view-attente","view-membre","view-historique-retraits","view-retrait","view-leader"].forEach(v=>document.getElementById(v)?.classList.add("hidden"));
   document.getElementById(id).classList.remove("hidden");
   window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -348,9 +352,8 @@ function afficherStatutRetrait(request){
   } else if(request.status!=="approved"){retourPhotosApresRetrait=false;}
 }
 async function chargerHistoriqueRetraits(){
-  const section=document.getElementById("member-withdrawal-history");
+  afficherVue("view-historique-retraits");
   const list=document.getElementById("member-withdrawal-list");
-  section.classList.remove("hidden");
   list.textContent="Chargement...";
   try{
     const data=await api("/api/withdrawals/history");
@@ -360,7 +363,7 @@ async function chargerHistoriqueRetraits(){
     list.innerHTML=withdrawals.map(w=>{
       const dateValue=w.status==="approved"&&w.updated_at?w.updated_at:w.created_at;
       const date=dateValue?new Date(dateValue).toLocaleString("fr-FR"):"Date indisponible";
-      return '<div style="padding:12px 0;border-bottom:1px solid #334155"><strong>'+Number(w.amount_fcfa||0).toLocaleString("fr-FR")+' FCFA</strong><div>'+ (labels[w.status]||w.status) +'</div><small>'+date+'</small></div>';
+      return '<div style="padding:14px 0;border-bottom:1px solid #334155"><strong>Montant : '+Number(w.amount_fcfa||0).toLocaleString("fr-FR")+' FCFA</strong><div style="margin-top:6px">Statut : '+(labels[w.status]||w.status)+'</div><small style="display:block;margin-top:5px">Date : '+date+'</small></div>';
     }).join("");
   }catch(e){list.textContent=e.message||"Impossible de charger l'historique.";}
 }
