@@ -288,6 +288,14 @@ app.post("/api/withdrawals", requireAuth, async (req, res) => {
   );
   res.status(201).json({ request: result.rows[0] });
 });
+app.get("/api/withdrawals/history", requireAuth, async (req, res) => {
+  if (req.auth.role !== "member") return res.status(403).json({ error: "Espace membre uniquement." });
+  const result = await pool.query(
+    "SELECT id, amount_fcfa, status, created_at, updated_at FROM withdrawal_requests WHERE user_id=$1 ORDER BY created_at DESC",
+    [req.auth.sub]
+  );
+  res.json({ withdrawals: result.rows });
+});
 app.get("/api/withdrawals/me", requireAuth, async (req, res) => {
   if (req.auth.role !== "member") return res.status(403).json({ error: "Espace membre uniquement." });
   const result = await pool.query("SELECT id, network, phone, amount_fcfa, status, created_at, updated_at FROM withdrawal_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [req.auth.sub]);
