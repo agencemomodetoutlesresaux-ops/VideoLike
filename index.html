@@ -105,14 +105,18 @@
         </div>
       </div>
       <button id="member-withdraw-open" class="btn btn-green" type="button" onclick="afficherVue('view-retrait')">RETIRER</button>
-      <button class="btn btn-light" type="button" style="margin-top:10px" onclick="chargerHistoriqueRetraits()">MES RETRAITS</button>
-      <section id="member-withdrawal-history" class="hidden" style="margin-top:16px">
-        <h2 style="color:#f8fafc">Historique de mes retraits</h2>
-        <div id="member-withdrawal-history-list" class="member-note">Chargement…</div>
-      </section>
+      <button class="btn btn-light" type="button" style="margin-top:10px" onclick="chargerHistoriqueRetraits()">HISTORIQUE DE RETRAIT</button>
       <button class="btn btn-logout" type="button" onclick="seDeconnecter()">Se déconnecter</button>
     </div>
-<div id="view-retrait" class="hidden">
+<div id="view-historique-retraits" class="hidden">
+      <button class="back-btn" type="button" onclick="afficherVue('view-membre')">← Retour à mon espace</button>
+      <h1 class="form-title">Historique de mes retraits</h1>
+      <p class="form-sub">Retrouvez ici les montants, dates et statuts de vos demandes de retrait.</p>
+      <section style="margin:14px 0;padding:16px;border:1px solid #334155;border-radius:14px;background:#111827;color:#f8fafc">
+        <div id="member-withdrawal-history-list" class="member-note">Chargement…</div>
+      </section>
+    </div>
+    <div id="view-retrait" class="hidden">
       <button class="back-btn" type="button" onclick="retourMembre()">← Retour à mon espace</button>
       <h1 class="form-title">Retrait</h1><p class="form-sub">Saisissez votre numéro et choisissez votre réseau de retrait.</p>
       <form id="withdraw-form" onsubmit="creerDemandeRetrait(event)">
@@ -162,7 +166,7 @@ async function api(path, options={}) {
   return data;
 }
 function afficherVue(id) {
-  ["view-offres","view-inscription","view-connexion","view-attente","view-membre","view-retrait","view-leader"].forEach(v=>document.getElementById(v)?.classList.add("hidden"));
+  ["view-offres","view-inscription","view-connexion","view-attente","view-membre","view-historique-retraits","view-retrait","view-leader"].forEach(v=>document.getElementById(v)?.classList.add("hidden"));
   document.getElementById(id).classList.remove("hidden");
   window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -341,10 +345,9 @@ function afficherStatutRetrait(request){
   } else if(request.status!=="approved"){retourPhotosApresRetrait=false;}
 }
 async function chargerHistoriqueRetraits(){
-  const section=document.getElementById("member-withdrawal-history");
+  afficherVue("view-historique-retraits");
   const box=document.getElementById("member-withdrawal-history-list");
-  if(!section||!box)return;
-  section.classList.remove("hidden");
+  if(!box)return;
   box.textContent="Chargement…";
   try{
     const data=await api("/api/withdrawals/history");
