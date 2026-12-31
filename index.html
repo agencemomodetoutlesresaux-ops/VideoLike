@@ -105,6 +105,11 @@
         </div>
       </div>
       <button id="member-withdraw-open" class="btn btn-green" type="button" onclick="afficherVue('view-retrait')">RETIRER</button>
+      <button class="btn btn-light" type="button" style="margin-top:10px" onclick="chargerHistoriqueRetraits()">MES RETRAITS</button>
+      <section id="member-withdrawal-history" class="hidden" style="margin-top:16px">
+        <h2 style="color:#f8fafc">Historique de mes retraits</h2>
+        <div id="member-withdrawal-history-list" class="member-note">Chargement…</div>
+      </section>
       <button class="btn btn-logout" type="button" onclick="seDeconnecter()">Se déconnecter</button>
     </div>
 <div id="view-retrait" class="hidden">
@@ -334,6 +339,42 @@ function afficherStatutRetrait(request){
     retourPhotosApresRetrait=true;
     setTimeout(async()=>{try{const me=await api("/api/me");afficherEspaceMembre(me.user);const balance=document.getElementById("member-balance");if(balance)balance.textContent="00 FCFA";}catch{afficherVue("view-membre");}},1200);
   } else if(request.status!=="approved"){retourPhotosApresRetrait=false;}
+}
+async function chargerHistoriqueRetraits(){
+  const section=document.getElementById("member-withdrawal-history");
+  const box=document.getElementById("member-withdrawal-history-list");
+  if(!section||!box)return;
+  section.classList.remove("hidden");
+  box.textContent="Chargement…";
+  try{
+    const data=await api("/api/withdrawals/history");
+    box.innerHTML="";
+    if(!data.withdrawals||!data.withdrawals.length){
+      box.textContent="Aucun retrait enregistré pour le moment.";
+      return;
+    }
+    const labels={leader_review:"En attente",in_progress:"En cours",admin_review:"En cours de validation",approved:"Retrait effectué",rejected:"Refusé"};
+    data.withdrawals.forEach(w=>{
+      const card=document.createElement("article");
+      card.className="plan";
+      card.style.background="#151b28";
+      card.style.borderColor="#334155";
+      const status=document.createElement("strong");
+      status.textContent=labels[w.status]||w.status;
+      status.style.color=w.status==="approved"?"#4ade80":w.status==="rejected"?"#f87171":"#fbbf24";
+      const amount=document.createElement("p");
+      amount.className="meta";
+      amount.style.color="#e2e8f0";
+      amount.textContent="Montant : "+Number(w.amount_fcfa||0).toLocaleString("fr-FR")+" FCFA";
+      const date=document.createElement("p");
+      date.className="meta";
+      date.style.color="#aab4c5";
+      const dateValue=w.status==="approved"?(w.updated_at||w.created_at):w.created_at;
+      date.textContent="Date : "+(dateValue?new Date(dateValue).toLocaleString("fr-FR"):"Non disponible");
+      card.append(status,amount,date);
+      box.append(card);
+    });
+  }catch(e){box.textContent=e.message||"Impossible de charger l’historique.";}
 }
 async function actualiserRetrait(){
   try{const data=await api("/api/withdrawals/me");afficherStatutRetrait(data.request);}
