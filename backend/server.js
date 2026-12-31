@@ -14,11 +14,10 @@ const DATABASE_URL = process.env.DATABASE_URL;
 const JWT_SECRET = process.env.JWT_SECRET || randomBytes(48).toString("hex");
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
-const SITE_ORIGIN = process.env.SITE_ORIGIN || "https://videolike.onrender.com";
+const SITE_ORIGIN = process.env.SITE_ORIGIN || "https://google-tv-2.onrender.com";
 const ALLOWED_SITE_ORIGINS = new Set([
   SITE_ORIGIN,
-  "https://videolike.onrender.com",
-  "https://inscriptiongoogletv.onrender.com"
+  ...(process.env.ALLOWED_SITE_ORIGINS || "").split(",").map(origin => origin.trim()).filter(Boolean)
 ]);
 
 
