@@ -432,10 +432,8 @@ app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async 
         "DELETE FROM bonus_events WHERE user_id=$1 AND created_at <= $2",
         [result.rows[0].user_id, result.rows[0].created_at]
       );
-      // Reset photo reactions only after the first card-required withdrawal is paid.
-      if (result.rows[0].requires_card) {
-        await client.query("DELETE FROM poster_reactions WHERE user_id=$1", [result.rows[0].user_id]);
-      }
+      // Reset photo reactions after every successfully completed withdrawal.
+      await client.query("DELETE FROM poster_reactions WHERE user_id=$1", [result.rows[0].user_id]);
     }
     await client.query("COMMIT");
     res.json({ request: { id: result.rows[0].id, status: result.rows[0].status } });
