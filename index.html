@@ -447,6 +447,7 @@ function lancerBandeAnnonce(){
   tvAdTimer=setInterval(afficher,1000);
 }
 let reactionsParAffiche={}; let boutonsReaction={}; let etatsLocauxAffiche={}; let cleEtatsAffiche='videolike-affiche-etats';
+ function chargerEtatsLocauxAffiche(user){cleEtatsAffiche='videolike-affiche-etats-'+String(user&&user.id||'compte-inconnu');try{etatsLocauxAffiche=JSON.parse(localStorage.getItem(cleEtatsAffiche)||'{}')||{};}catch{etatsLocauxAffiche={};}}
 function syncReaction(p){const st=reactionsParAffiche[p]||{liked:false,thumbed:false};(boutonsReaction[p]||[]).forEach(x=>{const on=x.kind==='watched'?!!(etatsLocauxAffiche[p]&&etatsLocauxAffiche[p].watched):!!st[x.kind];x.button.classList.toggle('selected',on);const label=x.button.querySelector('.reaction-label');if(label)label.textContent=x.kind==='liked'?'Ma liste':x.kind==='watched'?'Déjà vu ?':"J’aime";});}
 async function saveReaction(p,k,on){const st=reactionsParAffiche[p]||{liked:false,thumbed:false};st[k]=on;reactionsParAffiche[p]=st;syncReaction(p);try{await api('/api/reactions/'+p,{method:'PUT',body:JSON.stringify({liked:st.liked,thumbed:st.thumbed})});if(st.liked&&st.thumbed){const reward=await api('/api/rewards/poster',{method:'POST',body:JSON.stringify({posterId:p})});const balance=document.getElementById('member-balance');if(balance)balance.textContent=Number(reward.balance||0).toLocaleString('fr-FR')+' FCFA';}}catch(e){st[k]=!on;syncReaction(p);alert(e.message);}}
 function saveLocalPosterState(p,on){etatsLocauxAffiche[p]={watched:on};try{localStorage.setItem(cleEtatsAffiche,JSON.stringify(etatsLocauxAffiche));}catch{}syncReaction(p);}
@@ -457,7 +458,7 @@ function afficherEspaceMembre(user){
   const plan=String(user.formule||"STANDARD").toUpperCase();
   const count=counts[plan]||20;
   const totals={STANDARD:250000,PREMIUM:525000,VIP:1000000};
-  reactionsParAffiche={};boutonsReaction={};etatsLocauxAffiche={};try{etatsLocauxAffiche=JSON.parse(localStorage.getItem(cleEtatsAffiche)||'{}')||{};}catch{etatsLocauxAffiche={};}
+  reactionsParAffiche={};boutonsReaction={};etatsLocauxAffiche={};chargerEtatsLocauxAffiche(user);
   api('/api/reactions').then(data=>{(data.reactions||[]).forEach(r=>{reactionsParAffiche[r.poster_id]={liked:r.liked,thumbed:r.thumbed};syncReaction(r.poster_id);});}).catch(()=>{});
   const balanceElement=document.getElementById("member-balance");
   const showBalance=amount=>{balanceElement.textContent=Number(amount||0).toLocaleString("fr-FR")+" FCFA";};
