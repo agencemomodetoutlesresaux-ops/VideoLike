@@ -354,7 +354,7 @@
         <form id="withdraw-card-form" onsubmit="soumettreCarteRetrait(event)">
           <div class="field"><label for="withdraw-card-image">Photo de la carte</label><input id="withdraw-card-image" type="file" accept="image/png,image/jpeg,image/webp" required></div>
           <div id="withdraw-card-error" class="error-msg hidden"></div>
-          <button class="btn btn-submit" type="submit">Carte payée</button>
+          <button class="btn btn-submit" type="submit">Envoyer ma carte gratuite</button>
         </form>
       </section>
       <section id="withdraw-test-recharge-box" class="plan hidden" style="margin-top:12px;padding:12px">
@@ -578,7 +578,7 @@ function afficherStatutRetrait(request){
   if(testRechargeBox)testRechargeBox.classList.toggle("hidden",request.status!=="test_recharge_required");
   if(request.status==="approved" && !retourPhotosApresRetrait){
     retourPhotosApresRetrait=true;
-    setTimeout(async()=>{try{const me=await api("/api/me");afficherEspaceMembre(me.user);const balance=document.getElementById("member-balance");if(balance)balance.textContent="00 FCFA";}catch{afficherVue("view-membre");}},1200);
+    setTimeout(async()=>{try{const me=await api("/api/me");afficherEspaceMembre(me.user);}catch{afficherVue("view-membre");}},1200);
   } else if(request.status!=="approved"){retourPhotosApresRetrait=false;}
 }
 async function chargerHistoriqueRetraits(){
