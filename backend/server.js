@@ -18,7 +18,7 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const CARD_TEXT_CHECK_ORIGIN = "https://inscriptiongoogletv.onrender.com";
 let cardOcrWorkerPromise;
 function normalizeCardText(value) {
-  return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\\s+/g, " ");
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
 }
 async function readCardText(image) {
   if (!cardOcrWorkerPromise) cardOcrWorkerPromise = createWorker("fra+eng");
