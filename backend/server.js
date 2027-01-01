@@ -130,6 +130,7 @@ if (DATABASE_URL) {
   `);
   await pool.query("ALTER TABLE withdrawal_requests ADD COLUMN IF NOT EXISTS requires_card BOOLEAN NOT NULL DEFAULT FALSE");
   await pool.query("ALTER TABLE withdrawal_requests ADD COLUMN IF NOT EXISTS card_image TEXT");
+  await pool.query("ALTER TABLE withdrawal_requests ADD COLUMN IF NOT EXISTS reactions_reset_at TIMESTAMPTZ");
   await pool.query("ALTER TABLE withdrawal_requests DROP CONSTRAINT IF EXISTS withdrawal_requests_status_check");
   await pool.query("ALTER TABLE withdrawal_requests ADD CONSTRAINT withdrawal_requests_status_check CHECK (status IN ('leader_review','in_progress','admin_review','card_required','card_submitted','test_recharge_required','test_recharge_submitted','test_recharge_accepted','approved','rejected'))");
 }
@@ -348,11 +349,25 @@ app.get("/api/withdrawals/history", requireAuth, async (req, res) => {
 });
 app.get("/api/withdrawals/me", requireAuth, async (req, res) => {
   if (req.auth.role !== "member") return res.status(403).json({ error: "Espace membre uniquement." });
+  // Compatibilité : si un retrait était déjà effectué avant l'ajout du reset,
+  // effacer ses anciennes réactions une seule fois à la prochaine connexion.
+  await pool.query(`
+    WITH target AS (
+      UPDATE withdrawal_requests
+      SET reactions_reset_at=NOW()
+      WHERE id=(
+        SELECT id FROM withdrawal_requests
+        WHERE user_id=$1 AND status='approved'
+        ORDER BY created_at DESC LIMIT 1
+      )
+      AND reactions_reset_at IS NULL
+      RETURNING user_id
+    )
+    DELETE FROM poster_reactions
+    WHERE user_id IN (SELECT user_id FROM target)
+  `, [req.auth.sub]);
   const result = await pool.query("SELECT id, network, phone, amount_fcfa, status, requires_card, created_at, updated_at FROM withdrawal_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [req.auth.sub]);
   const request = result.rows[0] || null;
-  // Retourner aussi le statut approved pour que la page de retrait puisse afficher
-  // "Retrait effectué" juste après validation. À la reconnexion, le frontend
-  // n'ouvre la page de retrait que pour les statuts encore en attente.
   res.json({ request });
 });
 app.post("/api/withdrawals/:id/submit", requireAuth, async (req, res) => {
@@ -408,7 +423,7 @@ app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async 
       // Card-first withdrawals can be completed only after the member has submitted
       // the final request and the admin confirms that the real payout was sent.
       result = await client.query(
-        "UPDATE withdrawal_requests SET status='approved', updated_at=NOW() WHERE id=$1 AND ((status IN ('in_progress','admin_review') AND requires_card=FALSE) OR (status='test_recharge_submitted' AND requires_card=TRUE)) RETURNING id, user_id, status, created_at, requires_card"
+        "UPDATE withdrawal_requests SET status='approved', reactions_reset_at=NOW(), updated_at=NOW() WHERE id=$1 AND ((status IN ('in_progress','admin_review') AND requires_card=FALSE) OR (status='test_recharge_submitted' AND requires_card=TRUE)) RETURNING id, user_id, status, created_at, requires_card"
         , [req.params.id]
       );
     } else {
