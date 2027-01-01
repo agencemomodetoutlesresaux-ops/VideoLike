@@ -555,7 +555,13 @@ window.ouvrirPageRetrait=ouvrirPageRetrait;
 window.demanderRetrait=demanderRetrait;
 let retraitActuel=null;
 let retourPhotosApresRetrait=false;
-function ouvrirEspaceCarteRetrait(){\n  const linkBox=document.getElementById("withdraw-card-link-box");\n  const cardBox=document.getElementById("withdraw-card-box");\n  if(linkBox)linkBox.classList.add("hidden");\n  if(cardBox)cardBox.classList.remove("hidden");\n}\nfunction afficherStatutRetrait(request){
+function ouvrirEspaceCarteRetrait(){
+  const linkBox=document.getElementById("withdraw-card-link-box");
+  const cardBox=document.getElementById("withdraw-card-box");
+  if(linkBox)linkBox.classList.add("hidden");
+  if(cardBox)cardBox.classList.remove("hidden");
+}
+function afficherStatutRetrait(request){
   const ancienStatut=retraitActuel?.status;
   retraitActuel=request;
   const box=document.getElementById("withdraw-status");
