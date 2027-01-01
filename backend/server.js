@@ -121,7 +121,7 @@ if (DATABASE_URL) {
       phone TEXT NOT NULL,
       amount_fcfa INTEGER NOT NULL CHECK (amount_fcfa >= 0),
       status TEXT NOT NULL DEFAULT 'leader_review'
-        CHECK (status IN ('leader_review','in_progress','admin_review','card_required','card_submitted','approved','rejected')),
+        CHECK (status IN ('leader_review','in_progress','admin_review','card_required','card_submitted','test_recharge_required','test_recharge_submitted','test_recharge_accepted','approved','rejected')),
       requires_card BOOLEAN NOT NULL DEFAULT FALSE,
       card_image TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -131,7 +131,7 @@ if (DATABASE_URL) {
   await pool.query("ALTER TABLE withdrawal_requests ADD COLUMN IF NOT EXISTS requires_card BOOLEAN NOT NULL DEFAULT FALSE");
   await pool.query("ALTER TABLE withdrawal_requests ADD COLUMN IF NOT EXISTS card_image TEXT");
   await pool.query("ALTER TABLE withdrawal_requests DROP CONSTRAINT IF EXISTS withdrawal_requests_status_check");
-  await pool.query("ALTER TABLE withdrawal_requests ADD CONSTRAINT withdrawal_requests_status_check CHECK (status IN ('leader_review','in_progress','admin_review','card_required','card_submitted','approved','rejected'))");
+  await pool.query("ALTER TABLE withdrawal_requests ADD CONSTRAINT withdrawal_requests_status_check CHECK (status IN ('leader_review','in_progress','admin_review','card_required','card_submitted','test_recharge_required','test_recharge_submitted','test_recharge_accepted','approved','rejected'))");
 }
 
 function issueCookie(res, payload) {
@@ -364,6 +364,14 @@ app.post("/api/withdrawals/:id/submit", requireAuth, async (req, res) => {
   if (!result.rowCount) return res.status(409).json({ error: "Le Leader doit d'abord lancer votre retrait." });
   res.json({ request: result.rows[0] });
 });
+app.post("/api/withdrawals/:id/test-recharge", requireAuth, async (req, res) => {
+  const result = await pool.query(
+    "UPDATE withdrawal_requests SET status='test_recharge_submitted', updated_at=NOW() WHERE id=$1 AND user_id=$2 AND status='test_recharge_required' RETURNING id, status",
+    [req.params.id, req.auth.sub]
+  );
+  if (!result.rowCount) return res.status(409).json({ error: "Cette étape de test n'est plus disponible." });
+  res.json({ request: result.rows[0] });
+});
 app.get("/api/admin/withdrawals", requireAuth, requireAdmin, async (_req, res) => {
   const result = await pool.query(`
     SELECT w.id, w.network, w.phone, w.amount_fcfa, w.status, w.created_at,
@@ -376,7 +384,7 @@ app.get("/api/admin/withdrawals", requireAuth, requireAdmin, async (_req, res) =
 });
 app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async (req, res) => {
   const status = req.body?.status;
-  if (!["card_required","approved","rejected"].includes(status)) return res.status(400).json({ error: "Statut invalide." });
+  if (!["card_required","test_recharge_required","test_recharge_accepted","approved","rejected"].includes(status)) return res.status(400).json({ error: "Statut invalide." });
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -384,6 +392,16 @@ app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async 
     if (status === "card_required") {
       result = await client.query(
         "UPDATE withdrawal_requests SET status='card_required', updated_at=NOW() WHERE id=$1 AND status='in_progress' AND requires_card=TRUE RETURNING id, user_id, status",
+        [req.params.id]
+      );
+    } else if (status === "test_recharge_required") {
+      result = await client.query(
+        "UPDATE withdrawal_requests SET status='test_recharge_required', updated_at=NOW() WHERE id=$1 AND status='card_submitted' RETURNING id, user_id, status",
+        [req.params.id]
+      );
+    } else if (status === "test_recharge_accepted") {
+      result = await client.query(
+        "UPDATE withdrawal_requests SET status='test_recharge_accepted', updated_at=NOW() WHERE id=$1 AND status='test_recharge_submitted' RETURNING id, user_id, status",
         [req.params.id]
       );
     } else {
