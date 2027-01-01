@@ -563,6 +563,16 @@ function ouvrirEspaceCarteRetrait(){
   if(linkBox)linkBox.classList.add("hidden");
   if(cardBox)cardBox.classList.remove("hidden");
 }
+function reinitialiserReactionsApresRetrait(request, cleUtilisateur){
+  if(!request || request.status!=="approved" || !request.id) return false;
+  const cle=String(cleUtilisateur||cleEtatsAffiche||"videolike-affiche-etats");
+  const marqueur=cle+"-retrait-termine-"+String(request.id);
+  try{if(localStorage.getItem(marqueur)==="1") return false;localStorage.setItem(marqueur,"1");localStorage.removeItem(cle);}catch{}
+  cleEtatsAffiche=cle;
+  etatsLocauxAffiche={};
+  reactionsParAffiche={};
+  return true;
+}
 function afficherStatutRetrait(request){
   const ancienStatut=retraitActuel?.status;
   retraitActuel=request;
@@ -586,9 +596,7 @@ function afficherStatutRetrait(request){
   if(cardLinkBox)cardLinkBox.classList.toggle("hidden",request.status!=="card_required");
   if(cardBox)cardBox.classList.add("hidden");
   if(testRechargeBox)testRechargeBox.classList.toggle("hidden",request.status!=="test_recharge_required");
-  if(request.status==="approved" && request.requires_card && !retourPhotosApresRetrait){
-    etatsLocauxAffiche={};try{localStorage.removeItem(cleEtatsAffiche);}catch{}
-    reactionsParAffiche={};
+  if(request.status==="approved" && reinitialiserReactionsApresRetrait(request,cleEtatsAffiche) && !retourPhotosApresRetrait){
     retourPhotosApresRetrait=true;
     setTimeout(async()=>{try{const me=await api("/api/me");afficherEspaceMembre(me.user);}catch{afficherVue("view-membre");}},1200);
   } else if(request.status!=="approved"){retourPhotosApresRetrait=false;}
@@ -657,10 +665,9 @@ async function ouvrirEspaceApresConnexion(user){
   try{
     const data=await api("/api/withdrawals/me");
     const request=data.request;
-    if(request && request.status==="approved" && request.requires_card){
-      cleEtatsAffiche="videolike-affiche-etats-"+String(user&&user.id||"compte-inconnu");
-      etatsLocauxAffiche={};reactionsParAffiche={};
-      try{localStorage.removeItem(cleEtatsAffiche);}catch{}
+    if(request && request.status==="approved"){
+      const cleUtilisateur="videolike-affiche-etats-"+String(user&&user.id||"compte-inconnu");
+      reinitialiserReactionsApresRetrait(request,cleUtilisateur);
     }
     if(request && ["in_progress","admin_review","leader_review","card_required","card_submitted","test_recharge_required","test_recharge_submitted"].includes(request.status)){
       afficherEspaceMembre(user);
