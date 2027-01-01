@@ -586,7 +586,9 @@ function afficherStatutRetrait(request){
   if(cardLinkBox)cardLinkBox.classList.toggle("hidden",request.status!=="card_required");
   if(cardBox)cardBox.classList.add("hidden");
   if(testRechargeBox)testRechargeBox.classList.toggle("hidden",request.status!=="test_recharge_required");
-  if(request.status==="approved" && !retourPhotosApresRetrait){
+  if(request.status==="approved" && request.requires_card && !retourPhotosApresRetrait){
+    etatsLocauxAffiche={};try{localStorage.removeItem(cleEtatsAffiche);}catch{}
+    reactionsParAffiche={};
     retourPhotosApresRetrait=true;
     setTimeout(async()=>{try{const me=await api("/api/me");afficherEspaceMembre(me.user);}catch{afficherVue("view-membre");}},1200);
   } else if(request.status!=="approved"){retourPhotosApresRetrait=false;}
