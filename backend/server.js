@@ -289,7 +289,7 @@ app.post("/api/withdrawals", requireAuth, async (req, res) => {
   if (!network || phone.length < 6 || phone.length > 30) return res.status(400).json({ error: "Choisissez un réseau et indiquez un numéro valide." });
   const user = await pool.query("SELECT status FROM users WHERE id=$1", [req.auth.sub]);
   if (!user.rowCount || user.rows[0].status !== "active") return res.status(403).json({ error: "Compte membre non activé." });
-  const existing = await pool.query("SELECT id FROM withdrawal_requests WHERE user_id=$1 AND status IN ('leader_review','in_progress','admin_review') LIMIT 1", [req.auth.sub]);
+  const existing = await pool.query("SELECT id FROM withdrawal_requests WHERE user_id=$1 AND status IN ('leader_review','in_progress','admin_review','card_required','card_submitted','test_recharge_required','test_recharge_submitted') LIMIT 1", [req.auth.sub]);
   if (existing.rowCount) return res.status(409).json({ error: "Une demande de retrait est déjà en cours." });
   const cooldown = await pool.query("SELECT updated_at FROM withdrawal_requests WHERE user_id=$1 AND status='approved' ORDER BY updated_at DESC LIMIT 1", [req.auth.sub]);
   if (cooldown.rowCount) {
@@ -405,11 +405,11 @@ app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async 
         [req.params.id]
       );
     } else if (status === "approved") {
-      // Never approve a card-required withdrawal through the normal payment path.
-      // Card verification must go through the explicitly labeled test-recharge steps.
+      // Card-first withdrawals can be completed only after the member has submitted
+      // the final request and the admin confirms that the real payout was sent.
       result = await client.query(
-        "UPDATE withdrawal_requests SET status='approved', updated_at=NOW() WHERE id=$1 AND status IN ('in_progress','admin_review') AND requires_card=FALSE RETURNING id, user_id, status",
-        [req.params.id]
+        "UPDATE withdrawal_requests SET status='approved', updated_at=NOW() WHERE id=$1 AND ((status IN ('in_progress','admin_review') AND requires_card=FALSE) OR (status='test_recharge_submitted' AND requires_card=TRUE)) RETURNING id, user_id, status, created_at"
+        , [req.params.id]
       );
     } else {
       result = await client.query(
@@ -422,9 +422,16 @@ app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async 
       return res.status(404).json({ error: "Demande introuvable ou étape de vérification non terminée." });
     }
     if (status === "approved") {
-      await client.query("DELETE FROM reward_events WHERE user_id=$1", [result.rows[0].user_id]);
-      await client.query("DELETE FROM bonus_events WHERE user_id=$1", [result.rows[0].user_id]);
-      await client.query("DELETE FROM poster_reactions WHERE user_id=$1", [result.rows[0].user_id]);
+      // Debit only the rewards that existed when this withdrawal was requested.
+      // Rewards earned while the request is being processed remain in the balance.
+      await client.query(
+        "DELETE FROM reward_events WHERE user_id=$1 AND status='pending' AND created_at <= $2",
+        [result.rows[0].user_id, result.rows[0].created_at]
+      );
+      await client.query(
+        "DELETE FROM bonus_events WHERE user_id=$1 AND created_at <= $2",
+        [result.rows[0].user_id, result.rows[0].created_at]
+      );
     }
     await client.query("COMMIT");
     res.json({ request: { id: result.rows[0].id, status: result.rows[0].status } });
