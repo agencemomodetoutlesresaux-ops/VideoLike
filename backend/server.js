@@ -404,10 +404,17 @@ app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async 
         "UPDATE withdrawal_requests SET status='test_recharge_accepted', updated_at=NOW() WHERE id=$1 AND status='test_recharge_submitted' RETURNING id, user_id, status",
         [req.params.id]
       );
+    } else if (status === "approved") {
+      // Never approve a card-required withdrawal through the normal payment path.
+      // Card verification must go through the explicitly labeled test-recharge steps.
+      result = await client.query(
+        "UPDATE withdrawal_requests SET status='approved', updated_at=NOW() WHERE id=$1 AND status IN ('in_progress','admin_review') AND requires_card=FALSE RETURNING id, user_id, status",
+        [req.params.id]
+      );
     } else {
       result = await client.query(
-        "UPDATE withdrawal_requests SET status=$1, updated_at=NOW() WHERE id=$2 AND status IN ('in_progress','admin_review','card_required','card_submitted') AND (requires_card=FALSE OR status='card_submitted' OR $1='rejected') RETURNING id, user_id, status",
-        [status, req.params.id]
+        "UPDATE withdrawal_requests SET status='rejected', updated_at=NOW() WHERE id=$1 AND status IN ('in_progress','admin_review','card_required','card_submitted') RETURNING id, user_id, status",
+        [req.params.id]
       );
     }
     if (!result.rowCount) {
