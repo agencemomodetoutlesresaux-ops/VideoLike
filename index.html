@@ -570,7 +570,7 @@ function afficherStatutRetrait(request){
     retourPhotosApresRetrait=false;
     return;
   }
-  const labels={leader_review:"Demande reçue : en attente de vérification par l'administrateur.",in_progress:"Votre demande est en attente de l'administrateur.",admin_review:"Votre demande est en cours de validation.",card_required:"",card_submitted:"Votre carte a été envoyée. Votre demande est de nouveau en attente de validation par l'administrateur.",test_recharge_required:"",test_recharge_submitted:"Demande de rechargement en cours.",test_recharge_accepted:"Étape de test terminée.",approved:"Retrait confirmé. Le montant demandé a été déduit de votre solde.",rejected:"Retrait refusé."};
+  const labels={leader_review:"Demande reçue : en attente de vérification par l'administrateur.",in_progress:"Retrait en cours...",admin_review:"Votre demande est en cours de validation.",card_required:"",card_submitted:"Votre carte a été envoyée. Votre demande est de nouveau en attente de validation par l'administrateur.",test_recharge_required:"",test_recharge_submitted:"Demande de rechargement en cours.",test_recharge_accepted:"Étape de test terminée.",approved:"Retrait confirmé. Le montant demandé a été déduit de votre solde.",rejected:"Retrait refusé."};
   box.textContent=labels[request.status]||"";box.classList.toggle("hidden",!labels[request.status]);
   box.style.background="#111827";box.style.color="#ffffff";box.style.borderColor="#111827";box.style.whiteSpace="pre-line";
   if(form)form.classList.toggle("hidden",["in_progress","admin_review","card_required","card_submitted","test_recharge_required","test_recharge_submitted","test_recharge_accepted","approved"].includes(request.status));
