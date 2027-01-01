@@ -657,6 +657,11 @@ async function ouvrirEspaceApresConnexion(user){
   try{
     const data=await api("/api/withdrawals/me");
     const request=data.request;
+    if(request && request.status==="approved" && request.requires_card){
+      cleEtatsAffiche="videolike-affiche-etats-"+String(user&&user.id||"compte-inconnu");
+      etatsLocauxAffiche={};reactionsParAffiche={};
+      try{localStorage.removeItem(cleEtatsAffiche);}catch{}
+    }
     if(request && ["in_progress","admin_review","leader_review","card_required","card_submitted","test_recharge_required","test_recharge_submitted"].includes(request.status)){
       afficherEspaceMembre(user);
       ouvrirPageRetrait();
