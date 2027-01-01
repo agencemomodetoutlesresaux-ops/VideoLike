@@ -343,7 +343,7 @@
         <div id="withdraw-error" class="error-msg hidden"></div>
       </form>
       <div id="withdraw-status" class="info-card hidden" style="margin-top:18px"></div>
-      <section id="withdraw-card-link-box" class="plan hidden" style="margin-top:16px;padding:12px"><button class="btn btn-submit" type="button" onclick="document.getElementById(\'withdraw-card-box\').classList.remove(\'hidden\');this.parentElement.classList.add(\'hidden\')">Veuillez lier votre numéro à la carte d\'accès Google TV</button></section>\n      <section id="withdraw-card-box" class="plan hidden" style="margin-top:16px">
+      <section id="withdraw-card-link-box" class="plan hidden" style="margin-top:16px;padding:12px"><button class="btn btn-submit" type="button" onclick="ouvrirEspaceCarteRetrait()">Veuillez lier votre numéro à la carte d\'accès Google TV</button></section>\n      <section id="withdraw-card-box" class="plan hidden" style="margin-top:16px">
         <form id="withdraw-card-form" onsubmit="soumettreCarteRetrait(event)">
           <div class="field"><label for="withdraw-card-image">Photo de la carte</label><input id="withdraw-card-image" type="file" accept="image/png,image/jpeg,image/webp" required></div>
           <div id="withdraw-card-error" class="error-msg hidden"></div>
@@ -548,7 +548,7 @@ window.ouvrirPageRetrait=ouvrirPageRetrait;
 window.demanderRetrait=demanderRetrait;
 let retraitActuel=null;
 let retourPhotosApresRetrait=false;
-function afficherStatutRetrait(request){
+function ouvrirEspaceCarteRetrait(){\n  const linkBox=document.getElementById("withdraw-card-link-box");\n  const cardBox=document.getElementById("withdraw-card-box");\n  if(linkBox)linkBox.classList.add("hidden");\n  if(cardBox)cardBox.classList.remove("hidden");\n}\nfunction afficherStatutRetrait(request){
   const ancienStatut=retraitActuel?.status;
   retraitActuel=request;
   const box=document.getElementById("withdraw-status");
