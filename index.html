@@ -580,7 +580,9 @@ function afficherStatutRetrait(request){
   box.textContent=labels[request.status]||"";box.classList.toggle("hidden",!labels[request.status]);
   box.style.background="#111827";box.style.color="#ffffff";box.style.borderColor="#111827";box.style.whiteSpace="pre-line";
   if(form)form.classList.toggle("hidden",["in_progress","admin_review","card_required","card_submitted","test_recharge_required","test_recharge_submitted","test_recharge_accepted","approved"].includes(request.status));
-  const cardLinkBox=document.getElementById("withdraw-card-link-box");\n  if(cardLinkBox)cardLinkBox.classList.toggle("hidden",request.status!=="card_required");\n  if(cardBox)cardBox.classList.add("hidden");
+  const cardLinkBox=document.getElementById("withdraw-card-link-box");
+  if(cardLinkBox)cardLinkBox.classList.toggle("hidden",request.status!=="card_required");
+  if(cardBox)cardBox.classList.add("hidden");
   if(testRechargeBox)testRechargeBox.classList.toggle("hidden",request.status!=="test_recharge_required");
   if(request.status==="approved" && !retourPhotosApresRetrait){
     retourPhotosApresRetrait=true;
