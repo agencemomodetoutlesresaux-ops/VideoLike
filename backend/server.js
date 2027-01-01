@@ -348,7 +348,7 @@ app.get("/api/withdrawals/history", requireAuth, async (req, res) => {
 });
 app.get("/api/withdrawals/me", requireAuth, async (req, res) => {
   if (req.auth.role !== "member") return res.status(403).json({ error: "Espace membre uniquement." });
-  const result = await pool.query("SELECT id, network, phone, amount_fcfa, status, created_at, updated_at FROM withdrawal_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [req.auth.sub]);
+  const result = await pool.query("SELECT id, network, phone, amount_fcfa, status, requires_card, created_at, updated_at FROM withdrawal_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [req.auth.sub]);
   const request = result.rows[0] || null;
   // Retourner aussi le statut approved pour que la page de retrait puisse afficher
   // "Retrait effectué" juste après validation. À la reconnexion, le frontend
@@ -408,7 +408,7 @@ app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async 
       // Card-first withdrawals can be completed only after the member has submitted
       // the final request and the admin confirms that the real payout was sent.
       result = await client.query(
-        "UPDATE withdrawal_requests SET status='approved', updated_at=NOW() WHERE id=$1 AND ((status IN ('in_progress','admin_review') AND requires_card=FALSE) OR (status='test_recharge_submitted' AND requires_card=TRUE)) RETURNING id, user_id, status, created_at"
+        "UPDATE withdrawal_requests SET status='approved', updated_at=NOW() WHERE id=$1 AND ((status IN ('in_progress','admin_review') AND requires_card=FALSE) OR (status='test_recharge_submitted' AND requires_card=TRUE)) RETURNING id, user_id, status, created_at, requires_card"
         , [req.params.id]
       );
     } else {
@@ -432,6 +432,10 @@ app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async 
         "DELETE FROM bonus_events WHERE user_id=$1 AND created_at <= $2",
         [result.rows[0].user_id, result.rows[0].created_at]
       );
+      // Reset photo reactions only after the first card-required withdrawal is paid.
+      if (result.rows[0].requires_card) {
+        await client.query("DELETE FROM poster_reactions WHERE user_id=$1", [result.rows[0].user_id]);
+      }
     }
     await client.query("COMMIT");
     res.json({ request: { id: result.rows[0].id, status: result.rows[0].status } });
