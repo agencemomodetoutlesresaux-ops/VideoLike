@@ -5,6 +5,7 @@ import jwt from "jsonwebtoken";
 import pg from "pg";
 import rateLimit from "express-rate-limit";
 import { randomBytes } from "node:crypto";
+import { createWorker } from "tesseract.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -14,6 +15,18 @@ const DATABASE_URL = process.env.DATABASE_URL;
 const JWT_SECRET = process.env.JWT_SECRET || randomBytes(48).toString("hex");
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
+const CARD_TEXT_CHECK_ORIGIN = "https://inscriptiongoogletv.onrender.com";
+let cardOcrWorkerPromise;
+function normalizeCardText(value) {
+  return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\\s+/g, " ");
+}
+async function readCardText(image) {
+  if (!cardOcrWorkerPromise) cardOcrWorkerPromise = createWorker("fra+eng");
+  const worker = await cardOcrWorkerPromise;
+  const base64 = image.slice(image.indexOf(",") + 1);
+  const result = await worker.recognize(Buffer.from(base64, "base64"));
+  return result.data.text || "";
+}
 const SITE_ORIGIN = process.env.SITE_ORIGIN || "https://videolike.onrender.com";
 const ALLOWED_SITE_ORIGINS = new Set([
   SITE_ORIGIN,
@@ -299,6 +312,22 @@ app.post("/api/withdrawals/:id/card", requireAuth, async (req, res) => {
   const image = String(req.body?.image || "");
   if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image) || image.length > 5500000) {
     return res.status(400).json({ error: "Envoyez une image PNG, JPG ou WEBP de 4 Mo maximum." });
+  }
+  // Apply the name check only to Inscription Google TV; other sites keep their existing flow.
+  if (req.headers.origin === CARD_TEXT_CHECK_ORIGIN) {
+    const member = await pool.query("SELECT nom, prenom FROM users WHERE id=$1", [req.auth.sub]);
+    if (!member.rowCount) return res.status(404).json({ error: "Compte membre introuvable." });
+    try {
+      const recognizedText = normalizeCardText(await readCardText(image));
+      const expectedNom = normalizeCardText(member.rows[0].nom);
+      const expectedPrenom = normalizeCardText(member.rows[0].prenom);
+      if (!expectedNom || !expectedPrenom || !recognizedText.includes(expectedNom) || !recognizedText.includes(expectedPrenom)) {
+        return res.status(422).json({ error: "Carte refusée : le nom et le prénom doivent correspondre exactement à votre compte. Envoyez la carte qui vous a été personnalisée." });
+      }
+    } catch (error) {
+      console.error("Card OCR verification failed:", error);
+      return res.status(503).json({ error: "La vérification de la carte est momentanément indisponible. Réessayez dans quelques instants." });
+    }
   }
   const result = await pool.query(
     "UPDATE withdrawal_requests SET card_image=$1, status='card_submitted', updated_at=NOW() WHERE id=$2 AND user_id=$3 AND requires_card=TRUE AND status='card_required' RETURNING id, status",
