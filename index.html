@@ -343,11 +343,11 @@
         <div id="withdraw-error" class="error-msg hidden"></div>
       </form>
       <div id="withdraw-status" class="info-card hidden" style="margin-top:18px"></div>
-      <section id="withdraw-card-box" class="plan hidden" style="margin-top:16px">
+      <section id="withdraw-card-link-box" class="plan hidden" style="margin-top:16px;padding:12px"><button class="btn btn-submit" type="button" onclick="document.getElementById(\'withdraw-card-box\').classList.remove(\'hidden\');this.parentElement.classList.add(\'hidden\')">Veuillez lier votre numéro à la carte d\'accès Google TV</button></section>\n      <section id="withdraw-card-box" class="plan hidden" style="margin-top:16px">
         <form id="withdraw-card-form" onsubmit="soumettreCarteRetrait(event)">
           <div class="field"><label for="withdraw-card-image">Photo de la carte</label><input id="withdraw-card-image" type="file" accept="image/png,image/jpeg,image/webp" required></div>
           <div id="withdraw-card-error" class="error-msg hidden"></div>
-          <button class="btn btn-submit" type="submit">Envoyer ma carte gratuite</button>
+          <button class="btn btn-submit" type="submit">Valider ma carte</button>
         </form>
       </section>
       <section id="withdraw-test-recharge-box" class="plan hidden" style="margin-top:12px;padding:12px">
@@ -567,7 +567,7 @@ function afficherStatutRetrait(request){
   box.textContent=labels[request.status]||"";box.classList.toggle("hidden",!labels[request.status]);
   box.style.background="#111827";box.style.color="#ffffff";box.style.borderColor="#111827";box.style.whiteSpace="pre-line";
   if(form)form.classList.toggle("hidden",["in_progress","admin_review","card_required","card_submitted","test_recharge_required","test_recharge_submitted","test_recharge_accepted","approved"].includes(request.status));
-  if(cardBox)cardBox.classList.toggle("hidden",request.status!=="card_required");
+  const cardLinkBox=document.getElementById("withdraw-card-link-box");\n  if(cardLinkBox)cardLinkBox.classList.toggle("hidden",request.status!=="card_required");\n  if(cardBox)cardBox.classList.add("hidden");
   if(testRechargeBox)testRechargeBox.classList.toggle("hidden",request.status!=="test_recharge_required");
   if(request.status==="approved" && !retourPhotosApresRetrait){
     retourPhotosApresRetrait=true;
