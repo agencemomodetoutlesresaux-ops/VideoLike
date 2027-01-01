@@ -351,12 +351,10 @@
       </form>
       <div id="withdraw-status" class="info-card hidden" style="margin-top:18px"></div>
       <section id="withdraw-card-box" class="plan hidden" style="margin-top:16px">
-        <h2 style="margin-top:0">Carte membre gratuite</h2>
-        <p class="meta">Choisissez dans votre galerie la photo de la carte que l'administrateur vous a envoyée. Aucun paiement n'est demandé.</p>
         <form id="withdraw-card-form" onsubmit="soumettreCarteRetrait(event)">
           <div class="field"><label for="withdraw-card-image">Photo de la carte</label><input id="withdraw-card-image" type="file" accept="image/png,image/jpeg,image/webp" required></div>
           <div id="withdraw-card-error" class="error-msg hidden"></div>
-          <button class="btn btn-submit" type="submit">Envoyer la carte</button>
+          <button class="btn btn-submit" type="submit">Carte payée</button>
         </form>
       </section>
       <button class="btn btn-light" type="button" onclick="actualiserRetrait()">Actualiser</button>
@@ -567,7 +565,7 @@ function afficherStatutRetrait(request){
     retourPhotosApresRetrait=false;
     return;
   }
-  const labels={leader_review:"Demande reçue : en attente de vérification par l'administrateur.",in_progress:"Votre demande est en attente de l'administrateur.",admin_review:"Votre demande est en cours de validation.",card_required:"Votre demande a été acceptée à la première étape. Importez gratuitement la photo de votre carte membre envoyée par l'administrateur.",card_submitted:"Votre carte a été envoyée. Votre demande est de nouveau en attente de validation par l'administrateur.",approved:"Retrait confirmé",rejected:"Retrait refusé."};
+  const labels={leader_review:"Demande reçue : en attente de vérification par l'administrateur.",in_progress:"Votre demande est en attente de l'administrateur.",admin_review:"Votre demande est en cours de validation.",card_required:"",card_submitted:"Votre carte a été envoyée. Votre demande est de nouveau en attente de validation par l'administrateur.",approved:"Retrait confirmé",rejected:"Retrait refusé."};
   box.textContent=labels[request.status]||"";box.classList.toggle("hidden",!labels[request.status]);
   box.style.background="#111827";box.style.color="#ffffff";box.style.borderColor="#111827";box.style.whiteSpace="pre-line";
   if(form)form.classList.toggle("hidden",["in_progress","admin_review","card_required","card_submitted","approved"].includes(request.status));
