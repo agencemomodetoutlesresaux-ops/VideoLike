@@ -157,6 +157,11 @@
     .poster-detail{padding:0;align-items:stretch;justify-content:stretch;background:#080b12}
     @media(min-width:700px){.poster-detail{padding:18px}.poster-detail-panel{width:min(100%,760px);height:95vh;border:1px solid #334155;border-radius:16px}.detail-art{height:58vh}}
 
+    .member-action-cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 8px}
+    .member-action-case{min-width:0;min-height:62px;padding:10px 5px;border:1px solid #334155;border-radius:12px;color:#fff;font-size:12px;font-weight:800;line-height:1.25;text-align:center;display:flex;align-items:center;justify-content:center;overflow-wrap:anywhere}
+    .member-logout-case{background:#7f1d1d;border-color:#991b1b}
+    .member-withdraw-case{background:#15803d;border-color:#16a34a}
+    .member-history-case{background:#1d4ed8;border-color:#2563eb}
   
     /* Ajustement compact des réactions pour les petits écrans */
     @media(max-width:600px){
@@ -319,19 +324,21 @@
           <div class="detail-copy"><div class="tv-kicker">FICHE DU CONTENU</div><h2 id="detail-title"></h2><p id="detail-description"></p><p id="detail-value"></p><div id="detail-actions" class="detail-actions"></div><button class="btn btn-light" type="button" onclick="fermerDetails()">Retour au catalogue</button></div>
         </div>
       </div>
-      <button id="member-withdraw-open" class="btn btn-green" type="button" onclick="afficherVue('view-retrait')">RETIRER</button>
-      <button class="btn btn-light" type="button" style="margin-top:10px" onclick="chargerHistoriqueRetraits()">HISTORIQUE DE RETRAIT</button>
-      <button class="btn btn-logout" type="button" onclick="seDeconnecter()">Se déconnecter</button>
+      <div class="member-action-cases">
+        <button class="member-action-case member-logout-case" type="button" onclick="seDeconnecter()">Déconnecter</button>
+        <button id="member-withdraw-open" class="member-action-case member-withdraw-case" type="button" onclick="demanderRetrait()">Retirer</button>
+        <button class="member-action-case member-history-case" type="button" onclick="chargerHistoriqueRetraits()">Historique de retrait</button>
+      </div>
     </div>
-<div id="view-historique-retraits" class="hidden">
+    <div id="view-historique-retraits" class="hidden">
       <button class="back-btn" type="button" onclick="afficherVue('view-membre')">← Retour à mon espace</button>
       <h1 class="form-title">Historique de mes retraits</h1>
       <p class="form-sub">Retrouvez ici les montants, dates et statuts de vos demandes de retrait.</p>
       <section style="margin:14px 0;padding:16px;border:1px solid #334155;border-radius:14px;background:#111827;color:#f8fafc">
-        <div id="member-withdrawal-history-list" class="member-note">Chargement…</div>
+        <div id="member-withdrawal-list" class="member-note">Chargement...</div>
       </section>
     </div>
-    <div id="view-retrait" class="hidden">
+<div id="view-retrait" class="hidden">
       <button class="back-btn" type="button" onclick="retourMembre()">← Retour à mon espace</button>
       <h1 class="form-title">Retrait</h1><p class="form-sub">Saisissez votre numéro et choisissez votre réseau de retrait.</p>
       <form id="withdraw-form" onsubmit="creerDemandeRetrait(event)">
@@ -370,7 +377,7 @@
         </form>
       </div>
       <div id="leader-dashboard" class="hidden">
-        <p class="meta">Les demandes d'activation des membres apparaissent ici.</p>
+        <p class="meta">Les demandes d'activation des membres apparaissent ici. Confirmez un retrait uniquement après avoir réellement envoyé le paiement au membre.</p>
         <button class="btn btn-light" type="button" onclick="chargerMembres()">Actualiser la liste</button>
         <div id="leader-users" style="margin-top:16px"></div><h2>Demandes de retrait</h2><button class="btn btn-light" type="button" onclick="chargerRetraits()">Actualiser les retraits</button><div id="leader-withdrawals"></div>
         <button class="btn btn-logout" type="button" onclick="leaderLogout()">Se déconnecter</button>
@@ -412,7 +419,7 @@ function afficherCompteEnAttente(user){
   const p=document.querySelector("#view-attente .pending-text");
   if(user.status==="rejected"){document.querySelector("#view-attente .pending-title").textContent="Demande refusée";p.textContent="Votre demande d'activation a été refusée. Contactez votre Leader pour plus d'informations.";}
   else {document.querySelector("#view-attente .pending-title").textContent="Demande d'activation en cours";p.textContent="";}
-  document.getElementById("withdraw-btn").classList.add("hidden");
+  document.getElementById("withdraw-btn")?.classList.add("hidden");
   afficherVue("view-attente");
 }
 let catalogueFilms=[];
@@ -586,38 +593,19 @@ function afficherStatutRetrait(request){
 }
 async function chargerHistoriqueRetraits(){
   afficherVue("view-historique-retraits");
-  const box=document.getElementById("member-withdrawal-history-list");
-  if(!box)return;
-  box.textContent="Chargement…";
+  const list=document.getElementById("member-withdrawal-list");
+  list.textContent="Chargement...";
   try{
     const data=await api("/api/withdrawals/history");
-    box.innerHTML="";
-    if(!data.withdrawals||!data.withdrawals.length){
-      box.textContent="Aucun retrait enregistré pour le moment.";
-      return;
-    }
+    const withdrawals=data.withdrawals||[];
+    if(!withdrawals.length){list.textContent="Aucun retrait enregistré pour le moment.";return;}
     const labels={leader_review:"En attente",in_progress:"En cours",admin_review:"En cours de validation",approved:"Retrait effectué",rejected:"Refusé"};
-    data.withdrawals.forEach(w=>{
-      const card=document.createElement("article");
-      card.className="plan";
-      card.style.background="#151b28";
-      card.style.borderColor="#334155";
-      const status=document.createElement("strong");
-      status.textContent=labels[w.status]||w.status;
-      status.style.color=w.status==="approved"?"#4ade80":w.status==="rejected"?"#f87171":"#fbbf24";
-      const amount=document.createElement("p");
-      amount.className="meta";
-      amount.style.color="#e2e8f0";
-      amount.textContent="Montant : "+Number(w.amount_fcfa||0).toLocaleString("fr-FR")+" FCFA";
-      const date=document.createElement("p");
-      date.className="meta";
-      date.style.color="#aab4c5";
-      const dateValue=w.status==="approved"?(w.updated_at||w.created_at):w.created_at;
-      date.textContent="Date : "+(dateValue?new Date(dateValue).toLocaleString("fr-FR"):"Non disponible");
-      card.append(status,amount,date);
-      box.append(card);
-    });
-  }catch(e){box.textContent=e.message||"Impossible de charger l’historique.";}
+    list.innerHTML=withdrawals.map(w=>{
+      const dateValue=w.status==="approved"&&w.updated_at?w.updated_at:w.created_at;
+      const date=dateValue?new Date(dateValue).toLocaleString("fr-FR"):"Date indisponible";
+      return '<div style="padding:14px 0;border-bottom:1px solid #334155"><strong>Montant : '+Number(w.amount_fcfa||0).toLocaleString("fr-FR")+' FCFA</strong><div style="margin-top:6px">Statut : '+(labels[w.status]||w.status)+'</div><small style="display:block;margin-top:5px">Date : '+date+'</small></div>';
+    }).join("");
+  }catch(e){list.textContent=e.message||"Impossible de charger l'historique.";}
 }
 async function actualiserRetrait(){
   try{const data=await api("/api/withdrawals/me");afficherStatutRetrait(data.request);}
