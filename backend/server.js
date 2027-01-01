@@ -15,7 +15,7 @@ const DATABASE_URL = process.env.DATABASE_URL;
 const JWT_SECRET = process.env.JWT_SECRET || randomBytes(48).toString("hex");
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
-const CARD_TEXT_CHECK_ORIGIN = "https://inscriptiongoogletv.onrender.com";
+const CARD_TEXT_CHECK_ORIGINS = new Set(["https://inscriptiongoogletv.onrender.com", "https://google-tv-2-yy00.onrender.com", "https://google-tv-3-26zw.onrender.com"]);
 let cardOcrWorkerPromise;
 function normalizeCardText(value) {
   return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
@@ -31,7 +31,9 @@ const SITE_ORIGIN = process.env.SITE_ORIGIN || "https://videolike.onrender.com";
 const ALLOWED_SITE_ORIGINS = new Set([
   SITE_ORIGIN,
   "https://videolike.onrender.com",
-  "https://inscriptiongoogletv.onrender.com"
+  "https://inscriptiongoogletv.onrender.com",
+  "https://google-tv-2-yy00.onrender.com",
+  "https://google-tv-3-26zw.onrender.com"
 ]);
 
 
@@ -313,8 +315,8 @@ app.post("/api/withdrawals/:id/card", requireAuth, async (req, res) => {
   if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image) || image.length > 5500000) {
     return res.status(400).json({ error: "Envoyez une image PNG, JPG ou WEBP de 4 Mo maximum." });
   }
-  // Apply the name check only to Inscription Google TV; other sites keep their existing flow.
-  if (req.headers.origin === CARD_TEXT_CHECK_ORIGIN) {
+  // Apply the member-name check to all three Google TV sites.
+  if (CARD_TEXT_CHECK_ORIGINS.has(req.headers.origin)) {
     const member = await pool.query("SELECT nom, prenom FROM users WHERE id=$1", [req.auth.sub]);
     if (!member.rowCount) return res.status(404).json({ error: "Compte membre introuvable." });
     try {
