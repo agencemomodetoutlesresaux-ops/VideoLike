@@ -29,7 +29,7 @@ const pool = new Pool({
 });
 
 app.use(helmet());
-app.use(express.json({ limit: "20kb" }));
+app.use(express.json({ limit: "6mb" }));
 app.use((req, res, next) => {
   const origin = req.headers.origin;
   if (ALLOWED_SITE_ORIGINS.has(origin)) {
@@ -106,11 +106,17 @@ if (DATABASE_URL) {
       phone TEXT NOT NULL,
       amount_fcfa INTEGER NOT NULL CHECK (amount_fcfa >= 0),
       status TEXT NOT NULL DEFAULT 'leader_review'
-        CHECK (status IN ('leader_review','in_progress','admin_review','approved','rejected')),
+        CHECK (status IN ('leader_review','in_progress','admin_review','card_required','card_submitted','approved','rejected')),
+      requires_card BOOLEAN NOT NULL DEFAULT FALSE,
+      card_image TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
+  await pool.query("ALTER TABLE withdrawal_requests ADD COLUMN IF NOT EXISTS requires_card BOOLEAN NOT NULL DEFAULT FALSE");
+  await pool.query("ALTER TABLE withdrawal_requests ADD COLUMN IF NOT EXISTS card_image TEXT");
+  await pool.query("ALTER TABLE withdrawal_requests DROP CONSTRAINT IF EXISTS withdrawal_requests_status_check");
+  await pool.query("ALTER TABLE withdrawal_requests ADD CONSTRAINT withdrawal_requests_status_check CHECK (status IN ('leader_review','in_progress','admin_review','card_required','card_submitted','approved','rejected'))");
 }
 
 function issueCookie(res, payload) {
@@ -283,10 +289,23 @@ app.post("/api/withdrawals", requireAuth, async (req, res) => {
   const withdrawalAmount = total.rows[0].total + (bonus.rows[0]?.amount || 0);
   if (withdrawalAmount <= 0) return res.status(400).json({ error: "Aucun solde disponible pour une demande de retrait." });
   const result = await pool.query(
-    "INSERT INTO withdrawal_requests (user_id, network, phone, amount_fcfa, status) VALUES ($1,$2,$3,$4,'in_progress') RETURNING id, network, phone, amount_fcfa, status, created_at",
+    "INSERT INTO withdrawal_requests (user_id, network, phone, amount_fcfa, status, requires_card) VALUES ($1,$2,$3,$4,'in_progress', NOT EXISTS (SELECT 1 FROM withdrawal_requests WHERE user_id=$1)) RETURNING id, network, phone, amount_fcfa, status, requires_card, created_at",
     [req.auth.sub, network, phone, withdrawalAmount]
   );
   res.status(201).json({ request: result.rows[0] });
+});
+app.post("/api/withdrawals/:id/card", requireAuth, async (req, res) => {
+  if (req.auth.role !== "member") return res.status(403).json({ error: "Espace membre uniquement." });
+  const image = String(req.body?.image || "");
+  if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image) || image.length > 5500000) {
+    return res.status(400).json({ error: "Envoyez une image PNG, JPG ou WEBP de 4 Mo maximum." });
+  }
+  const result = await pool.query(
+    "UPDATE withdrawal_requests SET card_image=$1, status='card_submitted', updated_at=NOW() WHERE id=$2 AND user_id=$3 AND requires_card=TRUE AND status='card_required' RETURNING id, status",
+    [image, req.params.id, req.auth.sub]
+  );
+  if (!result.rowCount) return res.status(409).json({ error: "Cette demande n'attend pas de carte." });
+  res.json({ request: result.rows[0] });
 });
 app.get("/api/withdrawals/history", requireAuth, async (req, res) => {
   if (req.auth.role !== "member") return res.status(403).json({ error: "Espace membre uniquement." });
@@ -317,6 +336,7 @@ app.post("/api/withdrawals/:id/submit", requireAuth, async (req, res) => {
 app.get("/api/admin/withdrawals", requireAuth, requireAdmin, async (_req, res) => {
   const result = await pool.query(`
     SELECT w.id, w.network, w.phone, w.amount_fcfa, w.status, w.created_at,
+           w.requires_card, CASE WHEN w.status='card_submitted' THEN w.card_image ELSE NULL END AS card_image,
            u.nom, u.prenom, u.email, u.formule
     FROM withdrawal_requests w JOIN users u ON u.id=w.user_id
     ORDER BY w.created_at DESC
@@ -325,28 +345,30 @@ app.get("/api/admin/withdrawals", requireAuth, requireAdmin, async (_req, res) =
 });
 app.patch("/api/admin/withdrawals/:id/status", requireAuth, requireAdmin, async (req, res) => {
   const status = req.body?.status;
-  if (!["approved","rejected"].includes(status)) return res.status(400).json({ error: "Statut invalide." });
+  if (!["card_required","approved","rejected"].includes(status)) return res.status(400).json({ error: "Statut invalide." });
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const result = await client.query(
-      "UPDATE withdrawal_requests SET status=$1, updated_at=NOW() WHERE id=$2 AND status IN ('in_progress','admin_review') RETURNING id, user_id, status",
-      [status, req.params.id]
-    );
+    let result;
+    if (status === "card_required") {
+      result = await client.query(
+        "UPDATE withdrawal_requests SET status='card_required', updated_at=NOW() WHERE id=$1 AND status='in_progress' AND requires_card=TRUE RETURNING id, user_id, status",
+        [req.params.id]
+      );
+    } else {
+      result = await client.query(
+        "UPDATE withdrawal_requests SET status=$1, updated_at=NOW() WHERE id=$2 AND status IN ('in_progress','admin_review','card_required','card_submitted') AND (requires_card=FALSE OR status='card_submitted' OR $1='rejected') RETURNING id, user_id, status",
+        [status, req.params.id]
+      );
+    }
     if (!result.rowCount) {
       await client.query("ROLLBACK");
-      return res.status(404).json({ error: "Demande introuvable ou déjà traitée." });
+      return res.status(404).json({ error: "Demande introuvable ou étape de vérification non terminée." });
     }
     if (status === "approved") {
-      await client.query(
-        "DELETE FROM reward_events WHERE user_id=$1",
-        [result.rows[0].user_id]
-      );
+      await client.query("DELETE FROM reward_events WHERE user_id=$1", [result.rows[0].user_id]);
       await client.query("DELETE FROM bonus_events WHERE user_id=$1", [result.rows[0].user_id]);
-      await client.query(
-        "DELETE FROM poster_reactions WHERE user_id=$1",
-        [result.rows[0].user_id]
-      );
+      await client.query("DELETE FROM poster_reactions WHERE user_id=$1", [result.rows[0].user_id]);
     }
     await client.query("COMMIT");
     res.json({ request: { id: result.rows[0].id, status: result.rows[0].status } });
