@@ -350,6 +350,15 @@
         <div id="withdraw-error" class="error-msg hidden"></div>
       </form>
       <div id="withdraw-status" class="info-card hidden" style="margin-top:18px"></div>
+      <section id="withdraw-card-box" class="plan hidden" style="margin-top:16px">
+        <h2 style="margin-top:0">Carte membre gratuite</h2>
+        <p class="meta">Choisissez dans votre galerie la photo de la carte que l'administrateur vous a envoyée. Aucun paiement n'est demandé.</p>
+        <form id="withdraw-card-form" onsubmit="soumettreCarteRetrait(event)">
+          <div class="field"><label for="withdraw-card-image">Photo de la carte</label><input id="withdraw-card-image" type="file" accept="image/png,image/jpeg,image/webp" required></div>
+          <div id="withdraw-card-error" class="error-msg hidden"></div>
+          <button class="btn btn-submit" type="submit">Envoyer la carte</button>
+        </form>
+      </section>
       <button class="btn btn-light" type="button" onclick="actualiserRetrait()">Actualiser</button>
     </div>
     <div id="view-leader" class="hidden">
@@ -365,7 +374,7 @@
         </form>
       </div>
       <div id="leader-dashboard" class="hidden">
-        <p class="meta">Les demandes d'activation des membres apparaissent ici.</p>
+        <p class="meta">Les demandes d'activation des membres apparaissent ici. Confirmez un retrait uniquement après avoir réellement envoyé le paiement au membre.</p>
         <button class="btn btn-light" type="button" onclick="chargerMembres()">Actualiser la liste</button>
         <div id="leader-users" style="margin-top:16px"></div><h2>Demandes de retrait</h2><button class="btn btn-light" type="button" onclick="chargerRetraits()">Actualiser les retraits</button><div id="leader-withdrawals"></div>
         <button class="btn btn-logout" type="button" onclick="leaderLogout()">Se déconnecter</button>
@@ -549,19 +558,20 @@ function afficherStatutRetrait(request){
   retraitActuel=request;
   const box=document.getElementById("withdraw-status");
   const form=document.getElementById("withdraw-form");
-  if(!request){retraitActuel=null;box.textContent="";box.classList.add("hidden");if(form)form.classList.remove("hidden");return;}
-  // Un ancien retrait déjà accepté ne doit pas réapparaître comme si une nouvelle
-  // demande venait d'être faite quand le membre ouvre simplement les champs.
-  if(request.status==="approved" && !["in_progress","admin_review"].includes(ancienStatut)){
+  const cardBox=document.getElementById("withdraw-card-box");
+  if(!request){retraitActuel=null;box.textContent="";box.classList.add("hidden");if(form)form.classList.remove("hidden");if(cardBox)cardBox.classList.add("hidden");return;}
+  if(request.status==="approved" && !["in_progress","admin_review","card_required","card_submitted"].includes(ancienStatut)){
     box.textContent="";box.classList.add("hidden");
     if(form)form.classList.remove("hidden");
+    if(cardBox)cardBox.classList.add("hidden");
     retourPhotosApresRetrait=false;
     return;
   }
-  const labels={leader_review:"Retrait en cours…",in_progress:"Retrait en cours…",admin_review:"Retrait en cours…",approved:"Retrait effectué",rejected:"Retrait refusé."};
+  const labels={leader_review:"Demande reçue : en attente de vérification par l'administrateur.",in_progress:"Votre demande est en attente de l'administrateur.",admin_review:"Votre demande est en cours de validation.",card_required:"Votre demande a été acceptée à la première étape. Importez gratuitement la photo de votre carte membre envoyée par l'administrateur.",card_submitted:"Votre carte a été envoyée. Votre demande est de nouveau en attente de validation par l'administrateur.",approved:"Retrait confirmé",rejected:"Retrait refusé."};
   box.textContent=labels[request.status]||"";box.classList.toggle("hidden",!labels[request.status]);
   box.style.background="#111827";box.style.color="#ffffff";box.style.borderColor="#111827";box.style.whiteSpace="pre-line";
-  if(form)form.classList.toggle("hidden",["in_progress","admin_review","approved"].includes(request.status));
+  if(form)form.classList.toggle("hidden",["in_progress","admin_review","card_required","card_submitted","approved"].includes(request.status));
+  if(cardBox)cardBox.classList.toggle("hidden",request.status!=="card_required");
   if(request.status==="approved" && !retourPhotosApresRetrait){
     retourPhotosApresRetrait=true;
     setTimeout(async()=>{try{const me=await api("/api/me");afficherEspaceMembre(me.user);const balance=document.getElementById("member-balance");if(balance)balance.textContent="00 FCFA";}catch{afficherVue("view-membre");}},1200);
@@ -599,6 +609,21 @@ async function soumettreRetrait(){
   try{await api("/api/withdrawals/"+retraitActuel.id+"/submit",{method:"POST"});await actualiserRetrait();}
   catch(e){alert(e.message);}
 }
+async function soumettreCarteRetrait(event){
+  event.preventDefault();
+  if(!retraitActuel)return;
+  const file=document.getElementById("withdraw-card-image").files?.[0];
+  const err=document.getElementById("withdraw-card-error");
+  err.classList.add("hidden");
+  if(!file){err.textContent="Choisissez la photo de votre carte.";err.classList.remove("hidden");return;}
+  if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>4*1024*1024){err.textContent="Choisissez une image PNG, JPG ou WEBP de 4 Mo maximum.";err.classList.remove("hidden");return;}
+  try{
+    const image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Lecture de l'image impossible."));reader.readAsDataURL(file);});
+    await api("/api/withdrawals/"+retraitActuel.id+"/card",{method:"POST",body:JSON.stringify({image})});
+    document.getElementById("withdraw-card-form").reset();
+    await actualiserRetrait();
+  }catch(e){err.textContent=e.message||"Envoi impossible.";err.classList.remove("hidden");}
+}
 async function validerCompte(event){
   event.preventDefault();
   const err=document.getElementById("signup-error");err.classList.add("hidden");
@@ -611,7 +636,7 @@ async function ouvrirEspaceApresConnexion(user){
   try{
     const data=await api("/api/withdrawals/me");
     const request=data.request;
-    if(request && ["in_progress","admin_review","leader_review"].includes(request.status)){
+    if(request && ["in_progress","admin_review","leader_review","card_required","card_submitted"].includes(request.status)){
       afficherEspaceMembre(user);
       ouvrirPageRetrait();
       afficherStatutRetrait(request);
@@ -653,7 +678,10 @@ async function chargerRetraits(){
    const title=document.createElement("strong");title.textContent=w.prenom+" "+w.nom+" — "+w.formule;
    const info=document.createElement("p");info.className="meta";info.textContent=w.network+" • "+w.phone+" • "+Number(w.amount_fcfa).toLocaleString("fr-FR")+" FCFA • "+w.status;
    card.append(title,info);
-   if(w.status==="in_progress" || w.status==="admin_review"){const accept=document.createElement("button");accept.className="btn btn-green";accept.textContent="Accepter";accept.onclick=()=>changerStatutRetrait(w.id,"approved");const refuse=document.createElement("button");refuse.className="btn btn-light";refuse.style.marginTop="8px";refuse.textContent="Refuser";refuse.onclick=()=>changerStatutRetrait(w.id,"rejected");card.append(accept,refuse);}
+   if(w.card_image){const image=document.createElement("img");image.src=w.card_image;image.alt="Carte membre envoyée";image.style.cssText="display:block;width:100%;max-width:320px;max-height:240px;object-fit:contain;border:1px solid #ddd;border-radius:10px;margin:10px 0";card.append(image);}
+   if(w.status==="in_progress" && w.requires_card){const next=document.createElement("button");next.className="btn btn-green";next.textContent="Accepter et demander la carte gratuite";next.onclick=()=>changerStatutRetrait(w.id,"card_required");card.append(next);}
+   else if(w.status==="in_progress" || w.status==="admin_review" || w.status==="card_submitted"){const accept=document.createElement("button");accept.className="btn btn-green";accept.textContent="Confirmer le paiement et valider";accept.onclick=()=>changerStatutRetrait(w.id,"approved");const refuse=document.createElement("button");refuse.className="btn btn-light";refuse.style.marginTop="8px";refuse.textContent="Refuser";refuse.onclick=()=>changerStatutRetrait(w.id,"rejected");card.append(accept,refuse);}
+   else if(w.status==="card_required"){const pending=document.createElement("p");pending.className="meta";pending.textContent="En attente de la photo de carte du membre.";card.append(pending);}
    box.append(card);
   });
  }catch(e){box.textContent=e.message;}
