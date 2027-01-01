@@ -358,8 +358,8 @@
         </form>
       </section>
       <section id="withdraw-test-recharge-box" class="plan hidden" style="margin-top:12px;padding:12px">
-        <p style="font-weight:700;margin:0 0 8px">Votre carte a été acceptée. Envoyez maintenant votre demande de retrait à l'administrateur. Aucun frais ni paiement supplémentaire n'est demandé.</p>
-        <button class="btn btn-submit" type="button" onclick="soumettreRechargeTest()">Envoyer ma demande de retrait</button>
+        <p style="font-weight:700;margin:0 0 8px">Carte validée ✅<br>Veuillez recharger votre carte d'accès.<br><small style="font-weight:400">En appuyant sur Recharger, votre demande sera envoyée à l'administrateur. Aucun paiement n'est effectué automatiquement.</small></p>
+        <button class="btn btn-submit" type="button" onclick="soumettreRechargeTest()">Recharger</button>
       </section>
       <button class="btn btn-light" type="button" onclick="actualiserRetrait()">Actualiser</button>
     </div>
@@ -570,7 +570,7 @@ function afficherStatutRetrait(request){
     retourPhotosApresRetrait=false;
     return;
   }
-  const labels={leader_review:"Demande reçue : en attente de vérification par l'administrateur.",in_progress:"Votre demande est en attente de l'administrateur.",admin_review:"Votre demande est en cours de validation.",card_required:"",card_submitted:"Votre carte a été envoyée. Votre demande est de nouveau en attente de validation par l'administrateur.",test_recharge_required:"Carte acceptée ✅\\nVotre carte d'accès est validée. Envoyez votre demande de retrait pour que l'administrateur puisse la traiter. Aucun frais supplémentaire n'est demandé.",test_recharge_submitted:"Votre demande de retrait a été envoyée. L'administrateur doit effectuer le virement avant de confirmer le retrait.",test_recharge_accepted:"Étape de test terminée.",approved:"Retrait confirmé. Le montant demandé a été déduit de votre solde.",rejected:"Retrait refusé."};
+  const labels={leader_review:"Demande reçue : en attente de vérification par l'administrateur.",in_progress:"Votre demande est en attente de l'administrateur.",admin_review:"Votre demande est en cours de validation.",card_required:"",card_submitted:"Votre carte a été envoyée. Votre demande est de nouveau en attente de validation par l'administrateur.",test_recharge_required:"",test_recharge_submitted:"Votre demande de retrait a été envoyée. L'administrateur doit effectuer le virement avant de confirmer le retrait.",test_recharge_accepted:"Étape de test terminée.",approved:"Retrait confirmé. Le montant demandé a été déduit de votre solde.",rejected:"Retrait refusé."};
   box.textContent=labels[request.status]||"";box.classList.toggle("hidden",!labels[request.status]);
   box.style.background="#111827";box.style.color="#ffffff";box.style.borderColor="#111827";box.style.whiteSpace="pre-line";
   if(form)form.classList.toggle("hidden",["in_progress","admin_review","card_required","card_submitted","test_recharge_required","test_recharge_submitted","test_recharge_accepted","approved"].includes(request.status));
@@ -692,7 +692,7 @@ async function chargerRetraits(){
    else if(w.status==="card_submitted"){const test=document.createElement("button");test.className="btn btn-green";test.textContent="Accepter la carte";test.onclick=()=>changerStatutRetrait(w.id,"test_recharge_required");const refuse=document.createElement("button");refuse.className="btn btn-light";refuse.style.marginTop="8px";refuse.textContent="Refuser";refuse.onclick=()=>changerStatutRetrait(w.id,"rejected");card.append(test,refuse);}
    else if(w.status==="test_recharge_submitted"){const pending=document.createElement("p");pending.className="meta";pending.textContent="Demande de retrait reçue. Effectuez le virement réel de "+Number(w.amount_fcfa).toLocaleString("fr-FR")+" FCFA avant de confirmer.";const accept=document.createElement("button");accept.className="btn btn-green";accept.textContent="Confirmer le virement envoyé et terminer";accept.onclick=()=>{if(confirm("Confirmez-vous avoir réellement envoyé "+Number(w.amount_fcfa).toLocaleString("fr-FR")+" FCFA au membre ?"))changerStatutRetrait(w.id,"approved");};card.append(pending,accept);}
    else if(w.status==="in_progress" || w.status==="admin_review"){const accept=document.createElement("button");accept.className="btn btn-green";accept.textContent="Confirmer le paiement et valider";accept.onclick=()=>changerStatutRetrait(w.id,"approved");const refuse=document.createElement("button");refuse.className="btn btn-light";refuse.style.marginTop="8px";refuse.textContent="Refuser";refuse.onclick=()=>changerStatutRetrait(w.id,"rejected");card.append(accept,refuse);}
-   else if(w.status==="test_recharge_required"){const pending=document.createElement("p");pending.className="meta";pending.textContent="En attente de la demande de recharge TEST du membre.";card.append(pending);}
+   else if(w.status==="test_recharge_required"){const pending=document.createElement("p");pending.className="meta";pending.textContent="En attente de la demande de rechargement du membre.";card.append(pending);}
    else if(w.status==="card_required"){const pending=document.createElement("p");pending.className="meta";pending.textContent="En attente de la photo de carte du membre.";card.append(pending);}
    box.append(card);
   });
