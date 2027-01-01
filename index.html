@@ -416,7 +416,7 @@ function afficherCompteEnAttente(user){
   const p=document.querySelector("#view-attente .pending-text");
   if(user.status==="rejected"){document.querySelector("#view-attente .pending-title").textContent="Demande refusée";p.textContent="Votre demande d'activation a été refusée. Contactez votre Leader pour plus d'informations.";}
   else {document.querySelector("#view-attente .pending-title").textContent="Demande d'activation en cours";p.textContent="";}
-  document.getElementById("withdraw-btn").classList.add("hidden");
+  document.getElementById("withdraw-btn")?.classList.add("hidden");
   afficherVue("view-attente");
 }
 let catalogueFilms=[];
