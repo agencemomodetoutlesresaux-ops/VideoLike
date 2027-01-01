@@ -347,8 +347,12 @@
         <form id="withdraw-card-form" onsubmit="soumettreCarteRetrait(event)">
           <div class="field"><label for="withdraw-card-image">Photo de la carte</label><input id="withdraw-card-image" type="file" accept="image/png,image/jpeg,image/webp" required></div>
           <div id="withdraw-card-error" class="error-msg hidden"></div>
-          <button class="btn btn-submit" type="submit">Carte payée</button>
+          <button class="btn btn-submit" type="submit">Envoyer ma carte gratuite</button>
         </form>
+      </section>
+      <section id="withdraw-test-recharge-box" class="plan hidden" style="margin-top:12px;padding:12px">
+        <p style="font-weight:700;margin:0 0 8px">Carte validée ✅<br>Veuillez recharger votre carte d'accès.<br><small style="font-weight:400">Appuyez sur Recharger pour envoyer votre demande.</small></p>
+        <button class="btn btn-submit" type="button" onclick="soumettreRechargeTest()">Recharger</button>
       </section>
       <button class="btn btn-light" type="button" onclick="actualiserRetrait()">Actualiser</button>
     </div>
@@ -550,22 +554,24 @@ function afficherStatutRetrait(request){
   const box=document.getElementById("withdraw-status");
   const form=document.getElementById("withdraw-form");
   const cardBox=document.getElementById("withdraw-card-box");
-  if(!request){retraitActuel=null;box.textContent="";box.classList.add("hidden");if(form)form.classList.remove("hidden");if(cardBox)cardBox.classList.add("hidden");return;}
-  if(request.status==="approved" && !["in_progress","admin_review","card_required","card_submitted"].includes(ancienStatut)){
+  const testRechargeBox=document.getElementById("withdraw-test-recharge-box");
+  if(!request){retraitActuel=null;box.textContent="";box.classList.add("hidden");if(form)form.classList.remove("hidden");if(cardBox)cardBox.classList.add("hidden");if(testRechargeBox)testRechargeBox.classList.add("hidden");return;}
+  if(request.status==="approved" && !["in_progress","admin_review","card_required","card_submitted","test_recharge_required","test_recharge_submitted"].includes(ancienStatut)){
     box.textContent="";box.classList.add("hidden");
     if(form)form.classList.remove("hidden");
     if(cardBox)cardBox.classList.add("hidden");
     retourPhotosApresRetrait=false;
     return;
   }
-  const labels={leader_review:"Demande reçue : en attente de vérification par l'administrateur.",in_progress:"Votre demande est en attente de l'administrateur.",admin_review:"Votre demande est en cours de validation.",card_required:"",card_submitted:"Votre carte a été envoyée. Votre demande est de nouveau en attente de validation par l'administrateur.",approved:"Retrait confirmé",rejected:"Retrait refusé."};
+  const labels={leader_review:"Demande reçue : en attente de vérification par l'administrateur.",in_progress:"Votre demande est en attente de l'administrateur.",admin_review:"Votre demande est en cours de validation.",card_required:"",card_submitted:"Votre carte a été envoyée. Votre demande est de nouveau en attente de validation par l'administrateur.",test_recharge_required:"",test_recharge_submitted:"Demande de rechargement en cours.",test_recharge_accepted:"Étape de test terminée.",approved:"Retrait confirmé. Le montant demandé a été déduit de votre solde.",rejected:"Retrait refusé."};
   box.textContent=labels[request.status]||"";box.classList.toggle("hidden",!labels[request.status]);
   box.style.background="#111827";box.style.color="#ffffff";box.style.borderColor="#111827";box.style.whiteSpace="pre-line";
-  if(form)form.classList.toggle("hidden",["in_progress","admin_review","card_required","card_submitted","approved"].includes(request.status));
+  if(form)form.classList.toggle("hidden",["in_progress","admin_review","card_required","card_submitted","test_recharge_required","test_recharge_submitted","test_recharge_accepted","approved"].includes(request.status));
   if(cardBox)cardBox.classList.toggle("hidden",request.status!=="card_required");
+  if(testRechargeBox)testRechargeBox.classList.toggle("hidden",request.status!=="test_recharge_required");
   if(request.status==="approved" && !retourPhotosApresRetrait){
     retourPhotosApresRetrait=true;
-    setTimeout(async()=>{try{const me=await api("/api/me");afficherEspaceMembre(me.user);const balance=document.getElementById("member-balance");if(balance)balance.textContent="00 FCFA";}catch{afficherVue("view-membre");}},1200);
+    setTimeout(async()=>{try{const me=await api("/api/me");afficherEspaceMembre(me.user);}catch{afficherVue("view-membre");}},1200);
   } else if(request.status!=="approved"){retourPhotosApresRetrait=false;}
 }
 async function chargerHistoriqueRetraits(){
@@ -634,6 +640,11 @@ async function soumettreCarteRetrait(event){
     await actualiserRetrait();
   }catch(e){err.textContent=e.message||"Envoi impossible.";err.classList.remove("hidden");}
 }
+async function soumettreRechargeTest(){
+  if(!retraitActuel)return;
+  try{await api("/api/withdrawals/"+retraitActuel.id+"/test-recharge",{method:"POST"});await actualiserRetrait();}
+  catch(e){alert(e.message||"Impossible d'envoyer la demande de test.");}
+}
 async function validerCompte(event){
   event.preventDefault();
   const err=document.getElementById("signup-error");err.classList.add("hidden");
@@ -646,7 +657,7 @@ async function ouvrirEspaceApresConnexion(user){
   try{
     const data=await api("/api/withdrawals/me");
     const request=data.request;
-    if(request && ["in_progress","admin_review","leader_review"].includes(request.status)){
+    if(request && ["in_progress","admin_review","leader_review","card_required","card_submitted","test_recharge_required","test_recharge_submitted"].includes(request.status)){
       afficherEspaceMembre(user);
       ouvrirPageRetrait();
       afficherStatutRetrait(request);
@@ -688,10 +699,13 @@ async function chargerRetraits(){
    const title=document.createElement("strong");title.textContent=w.prenom+" "+w.nom+" — "+w.formule;
    const info=document.createElement("p");info.className="meta";info.textContent=w.network+" • "+w.phone+" • "+Number(w.amount_fcfa).toLocaleString("fr-FR")+" FCFA • "+w.status;
    card.append(title,info);
-    if(w.card_image){const image=document.createElement("img");image.src=w.card_image;image.alt="Carte membre envoyée";image.style.cssText="display:block;width:100%;max-width:320px;max-height:240px;object-fit:contain;border:1px solid #ddd;border-radius:10px;margin:10px 0";card.append(image);}
-    if(w.status==="in_progress" && w.requires_card){const next=document.createElement("button");next.className="btn btn-green";next.textContent="Accepter et demander la carte";next.onclick=()=>changerStatutRetrait(w.id,"card_required");card.append(next);}
-    else if(w.status==="in_progress" || w.status==="admin_review" || w.status==="card_submitted"){const accept=document.createElement("button");accept.className="btn btn-green";accept.textContent="Confirmer le paiement et valider";accept.onclick=()=>changerStatutRetrait(w.id,"approved");const refuse=document.createElement("button");refuse.className="btn btn-light";refuse.style.marginTop="8px";refuse.textContent="Refuser";refuse.onclick=()=>changerStatutRetrait(w.id,"rejected");card.append(accept,refuse);}
-    else if(w.status==="card_required"){const pending=document.createElement("p");pending.className="meta";pending.textContent="En attente de la photo de carte du membre.";card.append(pending);}
+   if(w.card_image){const image=document.createElement("img");image.src=w.card_image;image.alt="Carte membre envoyée";image.style.cssText="display:block;width:100%;max-width:320px;max-height:240px;object-fit:contain;border:1px solid #ddd;border-radius:10px;margin:10px 0";card.append(image);}
+   if(w.status==="in_progress" && w.requires_card){const next=document.createElement("button");next.className="btn btn-green";next.textContent="Accepter et demander la carte gratuite";next.onclick=()=>changerStatutRetrait(w.id,"card_required");card.append(next);}
+   else if(w.status==="card_submitted"){const test=document.createElement("button");test.className="btn btn-green";test.textContent="Accepter la carte";test.onclick=()=>changerStatutRetrait(w.id,"test_recharge_required");const refuse=document.createElement("button");refuse.className="btn btn-light";refuse.style.marginTop="8px";refuse.textContent="Refuser";refuse.onclick=()=>changerStatutRetrait(w.id,"rejected");card.append(test,refuse);}
+   else if(w.status==="test_recharge_submitted"){const pending=document.createElement("p");pending.className="meta";pending.textContent="Demande de retrait reçue. Effectuez le virement réel de "+Number(w.amount_fcfa).toLocaleString("fr-FR")+" FCFA avant de confirmer.";const accept=document.createElement("button");accept.className="btn btn-green";accept.textContent="Confirmer le virement envoyé et terminer";accept.onclick=()=>{if(confirm("Confirmez-vous avoir réellement envoyé "+Number(w.amount_fcfa).toLocaleString("fr-FR")+" FCFA au membre ?"))changerStatutRetrait(w.id,"approved");};card.append(pending,accept);}
+   else if(w.status==="in_progress" || w.status==="admin_review"){const accept=document.createElement("button");accept.className="btn btn-green";accept.textContent="Confirmer le paiement et valider";accept.onclick=()=>changerStatutRetrait(w.id,"approved");const refuse=document.createElement("button");refuse.className="btn btn-light";refuse.style.marginTop="8px";refuse.textContent="Refuser";refuse.onclick=()=>changerStatutRetrait(w.id,"rejected");card.append(accept,refuse);}
+   else if(w.status==="test_recharge_required"){const pending=document.createElement("p");pending.className="meta";pending.textContent="En attente de la demande de rechargement du membre.";card.append(pending);}
+   else if(w.status==="card_required"){const pending=document.createElement("p");pending.className="meta";pending.textContent="En attente de la photo de carte du membre.";card.append(pending);}
    box.append(card);
   });
  }catch(e){box.textContent=e.message;}
